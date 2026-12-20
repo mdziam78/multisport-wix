@@ -11,8 +11,8 @@
 .landing-benefits span { display:inline-flex; align-items:center; gap:6px; }
 .landing-benefits svg { color:#52690c; }
 .landing-showcase { position:relative; min-width:0; aspect-ratio:1.12; isolation:isolate; }
-.landing-orbit { position:absolute; inset:3% -5% 4% 2%; background:linear-gradient(135deg,#d9ff65,var(--primary) 55%,#a5e416); border-radius:45% 33% 48% 30%; transform:rotate(-14deg); z-index:-2; }
-.landing-orbit::after { content:""; position:absolute; inset:14% -4% -4% 14%; border:1px solid #fff9; border-radius:45%; }
+.landing-orbit { position:absolute; inset:0 -4% 0 0; z-index:-2; background:linear-gradient(145deg,#dcff72 0%,var(--primary) 55%,#aee91b 100%); clip-path:polygon(24% 4%,43% 4%,19% 73%,0 73%,24% 4%,50% 4%,69% 4%,37% 94%,18% 94%,50% 4%,76% 4%,95% 4%,63% 94%,44% 94%,76% 4%); transform:rotate(0deg); }
+
 .landing-laptop { position:absolute; width:90%; top:13%; left:-2%; transform:perspective(1200px) rotateY(-12deg) rotateZ(-7deg); filter:drop-shadow(0 26px 26px #27311245); animation:landing-float 7s ease-in-out infinite; }
 .landing-laptop-screen { background:#151515; border:clamp(6px,.8vw,12px) solid #242424; border-radius:12px 12px 5px 5px; overflow:hidden; aspect-ratio:1.6; display:flex; flex-direction:column; color:#fff; font-size:clamp(5px,.65vw,11px); }
 .landing-demo-top { display:flex; justify-content:space-between; align-items:center; padding:3% 5%; background:#151515; font-size:.75em; }
