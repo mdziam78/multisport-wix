@@ -89,6 +89,22 @@ zgodnie z poleceniem właściciela. Wyniki wdrożenia i powiązanie PR/SHA zosta
 dopisane po rzeczywistym wykonaniu. Karta trafi do „Do odbioru” dopiero po nim.
 Nie rozpoczęto kolejnego podetapu.
 
+## Historia PR i wdrożeń
+
+PR [#4](https://github.com/mdziam78/multisport-wix/pull/4), implementacja
+`6326f867d609e645bea728ecd303b78b3befd8b6`, scalony po zielonym
+[CI PR](https://github.com/mdziam78/multisport-wix/actions/runs/50675138553)
+jako `d3edf652732a8e4970032c1d54cabb36c11d64c0`.
+
+Pierwsze [wdrożenie main](https://github.com/mdziam78/multisport-wix/actions/runs/50675303808)
+opublikowało ten SHA (potwierdzony również przez API ustawień Workera).
+Końcowy test odczytał katalog HTTP 200 z noindex, ale błędnie szukał tekstu
+„Więcej energii” jako ciągłego fragmentu surowego HTML. W nagłówku słowo
+„energii” jest otoczone elementem span. Poprawiono test: porównuje tekst
+wewnątrz h1 po usunięciu znaczników, bez zmiany wyglądu lub aplikacji.
+Nie traktujemy tego nieudanego przebiegu jako pełnej pozytywnej weryfikacji.
+Anonimowy odczyt `/` i `/design-system`: HTTP 302 do Cloudflare Access.
+
 ## Źródła
 
 Zweryfikowane podczas realizacji:
