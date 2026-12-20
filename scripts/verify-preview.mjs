@@ -4,23 +4,44 @@ const origin = "https://multisport-wix-preview.mdziam.workers.dev";
 const id = process.env.PREVIEW_ACCESS_CLIENT_ID;
 const secret = process.env.PREVIEW_ACCESS_CLIENT_SECRET;
 assert.ok(id && secret, "Brak tokenu testowego Cloudflare Access.");
-const headers = { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret };
-const request = (path, authenticated = true) => fetch(new URL(path, origin), {
-  redirect: "manual", signal: AbortSignal.timeout(15000),
-  headers: authenticated ? headers : {},
-});
+const headers = {
+  "CF-Access-Client-Id": id,
+  "CF-Access-Client-Secret": secret,
+};
+const request = (path, authenticated = true) =>
+  fetch(new URL(path, origin), {
+    redirect: "manual",
+    signal: AbortSignal.timeout(15000),
+    headers: authenticated ? headers : {},
+  });
 async function verifyDeployment() {
   const anonymous = await request("/", false);
-  assert.ok([302, 401, 403].includes(anonymous.status), "PREVIEW nie blokuje dostępu anonimowego.");
-  for (const path of ["/", "/robots.txt", "/api/preview/status"]) {
+  assert.ok(
+    [302, 401, 403].includes(anonymous.status),
+    "PREVIEW nie blokuje dostępu anonimowego.",
+  );
+  for (const path of [
+    "/",
+    "/design-system",
+    "/robots.txt",
+    "/api/preview/status",
+  ]) {
     const response = await request(path);
     assert.equal(response.status, 200, "Niedostępna trasa PREVIEW.");
     assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
     const body = await response.text();
-    assert.ok(!body.includes("sb_publishable_") && !body.includes("supabase.co"));
+    assert.ok(
+      !body.includes("sb_publishable_") && !body.includes("supabase.co"),
+    );
     if (path === "/") {
       assert.match(body, /Multisport/);
+      assert.match(body, /href="\/design-system"/);
       assert.ok(!body.includes("Supabase:"));
+    } else if (path === "/design-system") {
+      assert.match(response.headers.get("content-type") ?? "", /text\/html/);
+      assert.match(body, /ENERGY/);
+      assert.match(body, /Mniej tarcia/);
+      assert.match(body, /Więcej energii/);
     } else if (path === "/robots.txt") {
       assert.match(body, /Disallow: \//);
     } else {
@@ -38,7 +59,9 @@ let lastError;
 for (let attempt = 0; attempt < 10; attempt++) {
   try {
     await verifyDeployment();
-    console.log("PREVIEW: ochrona, HTTP, noindex, Supabase Data API i commit — OK.");
+    console.log(
+      "PREVIEW: ochrona, katalog ENERGY, HTTP, noindex, Supabase Data API i commit — OK.",
+    );
     process.exit(0);
   } catch (error) {
     lastError = error;

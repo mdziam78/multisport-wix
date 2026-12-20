@@ -14,18 +14,27 @@
     "build:preview": "node scripts/prepare-preview.mjs && opennextjs-cloudflare build",
     "deploy:preview": "node scripts/deploy-preview.mjs",
     "verify:preview": "node scripts/verify-preview.mjs",
-    "cf:typegen": "wrangler types .cloudflare/worker-configuration.d.ts --include-runtime=false --include-main-module=false"
+    "cf:typegen": "wrangler types .cloudflare/worker-configuration.d.ts --include-runtime=false --include-main-module=false",
+    "test:ui": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.1",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.94.0",
     "next": "16.5.3",
+    "radix-ui": "1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@opennextjs/cloudflare": "1.21.2",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",

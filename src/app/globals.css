@@ -1,1 +1,205 @@
 @import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted-surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--secondary);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--error);
+  --color-destructive-foreground: var(--card);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-surface: var(--warning-surface);
+  --color-error-surface: var(--error-surface);
+  --color-error-ink: var(--error-ink);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+/* MULTISPORT UI only. Future Page Engine themes do not inherit ENERGY. */
+.energy {
+  --primary: #c5f82a;
+  --primary-hover: #b2e51d;
+  --foreground: #171717;
+  --muted: #737373;
+  --background: #f8f9f5;
+  --card: #ffffff;
+  --border: #e5e7eb;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+  --secondary: color-mix(in srgb, var(--primary) 12%, var(--card));
+  --muted-surface: color-mix(in srgb, var(--foreground) 4%, var(--card));
+  /* Base muted is 4.48:1 on canvas. This text role exceeds AA on both surfaces. */
+  --muted-foreground: color-mix(in srgb, var(--muted) 95%, var(--foreground));
+  --input: var(--muted);
+  --ring: #4b6106;
+  --success-ink: #166534;
+  --success-surface: #f0fdf4;
+  --warning-ink: #92400e;
+  --warning-surface: #fffbeb;
+  --error-surface: #fef2f2;
+  --error-ink: #b91c1c;
+  font-family: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  color: var(--foreground);
+  font-feature-settings: "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+.energy-shell {
+  min-height: 100vh;
+  background: var(--background);
+}
+@layer base {
+  .energy *,
+  .energy *::before,
+  .energy *::after {
+    border-color: var(--border);
+  }
+}
+.energy :focus-visible,
+.energy:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.energy [id] {
+  scroll-margin-top: 104px;
+}
+.energy [data-slot="button"] {
+  transition:
+    background-color 160ms,
+    transform 160ms,
+    box-shadow 160ms;
+}
+.energy [data-slot="button"]:not(:disabled):active {
+  transform: translateY(1px);
+}
+.energy [data-slot="button"][data-preview="hover"] {
+  background: var(--primary-hover);
+}
+.energy [data-slot="button"][data-preview="focus"] {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.energy [data-slot="button"][data-preview="active"] {
+  transform: translateY(1px);
+  background: var(--primary-hover);
+}
+.energy [data-slot="native-select-wrapper"] {
+  width: 100%;
+}
+.energy [data-slot="input"],
+.energy [data-slot="native-select"] {
+  min-height: 44px;
+  background: var(--card);
+}
+.energy [data-slot="textarea"] {
+  min-height: 112px;
+  background: var(--card);
+}
+.energy [data-slot="checkbox"] {
+  border-color: var(--input);
+}
+.energy [data-slot="dialog-content"] {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.energy[data-slot="dialog-content"] {
+  animation: energy-dialog 160ms ease-out;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.energy[data-slot="dialog-overlay"] {
+  background: color-mix(in srgb, var(--foreground) 40%, transparent);
+  animation: energy-fade 160ms ease-out;
+}
+.energy [data-slot="card"] {
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--foreground) 3%, transparent);
+}
+.energy .section-number {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.energy .section-title {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+.energy .spec-label {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.energy .specimen {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  padding: 24px;
+}
+.energy .swatch {
+  min-height: 100px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.energy .track {
+  border: 1px solid var(--foreground);
+  border-radius: 999px;
+  transform: rotate(-24deg);
+}
+@keyframes energy-dialog {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes energy-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .energy *,
+  .energy *::before,
+  .energy *::after,
+  .energy[data-slot] {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.energy [data-slot="card"][data-variant="accent"] {
+  --muted-foreground: var(--foreground);
+}
