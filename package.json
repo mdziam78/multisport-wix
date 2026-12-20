@@ -10,7 +10,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "build:preview": "node scripts/prepare-preview.mjs && opennextjs-cloudflare build",
+    "deploy:preview": "node scripts/deploy-preview.mjs",
+    "verify:preview": "node scripts/verify-preview.mjs",
+    "cf:typegen": "wrangler types .cloudflare/worker-configuration.d.ts --include-runtime=false --include-main-module=false"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -21,6 +25,7 @@
     "server-only": "0.0.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.2",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
@@ -28,6 +33,10 @@
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wrangler": "4.176.0"
+  },
+  "overrides": {
+    "terser": "5.51.4"
   }
 }
