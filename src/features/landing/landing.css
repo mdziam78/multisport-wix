@@ -1,5 +1,4 @@
 @import "@fontsource-variable/manrope";
-@import "@fontsource-variable/manrope/wght.css";
 
 .landing-hero { position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0, .94fr) minmax(0, 1.06fr); align-items:center; max-width:1728px; margin:auto; padding:clamp(60px,8vw,130px) clamp(24px,6vw,104px) clamp(56px,8vw,120px); min-height: min(780px, calc(100svh - 100px)); gap:28px; }
 .landing-copy { position:relative; z-index:2; }
