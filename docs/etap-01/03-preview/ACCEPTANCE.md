@@ -3,11 +3,14 @@
 Data: 2026-12-20. Wykonawca: Codex.
 Karta: https://trello.com/c/V16o3Smy.
 Gałąź: `ms-01-03-preview`, baza `b37e072`.
-Status: DO ODBIORU — aplikacja rzeczywiście wdrożona, automatyzacja i ochrona
-zweryfikowane. Formalny odbiór MS-01-03 przez właściciela jeszcze oczekiwany.
+Status: ODEBRANE — pozytywny odbiór techniczny przez właściciela 2026-12-20.
+Decyzja w rozmowie: „Potwierdzam pozytywny odbiór techniczny MS-01-03.”
+Kontrole PR dla `2d0b38c` zakończone SUCCESS przed scaleniem.
+Scalenie: `23198b624ab32a416bec8802f23bdb110b3e5973`.
 PR: https://github.com/mdziam78/multisport-wix/pull/3.
 PREVIEW: https://multisport-wix-preview.mdziam.workers.dev.
-Wdrożony commit: `cb18dc8acac2b6a0650fa8d7fdff7349b3178252`.
+Pierwszy zweryfikowany commit wdrożony z main:
+`23198b624ab32a416bec8802f23bdb110b3e5973`.
 
 ## Zależności i decyzje
 
@@ -83,7 +86,9 @@ politykę Service Auth wyłącznie w tej aplikacji; nie daje dostępu do panelu
 Cloudflare ani innych produktów. Wygasa 2027-03-20T19:24:57Z (90 dni).
 Poświadczenia zapisane jako PREVIEW_ACCESS_CLIENT_ID i
 PREVIEW_ACCESS_CLIENT_SECRET w GitHub Secrets. Przed wygaśnięciem właściciel
-musi odnowić token, uaktualnić oba sekrety i politykę oraz unieważnić stary.
+musi odnowić token **przed 20.03.2027**; rekomendowana data rotacji:
+**06.03.2027**. Należy uaktualnić oba sekrety i politykę, zweryfikować CI
+oraz unieważnić stary token.
 Nie zmieniano polityk innych produktów.
 
 Workflow `.github/workflows/preview.yml`: PR → typecheck/lint/build/dry-run,
@@ -94,7 +99,7 @@ bez połączenia. Początkowy trigger gałęzi `ms-01-03-preview` posłużył do
 rzeczywistego testu build/deploy/weryfikacji przed scaleniem; po sukcesie
 usunięto go. Finalna konfiguracja: automatyczne wdrożenia tylko po push main
 (w tym scaleniu PR), dodatkowo ręczne workflow_dispatch. PR uruchamia kontrole
-bez wdrożenia. Podetap nie upoważnia do samodzielnego scalenia PR #3.
+bez wdrożenia. PR #3 scalono na odrębne polecenie właściciela po odbiorze.
 
 `scripts/verify-preview.mjs`: odrzucenie anonimowego dostępu, odczyt strony,
 robots i statusu po Access, noindex, brak kluczy/URL bazy, zgodność wdrożonego
@@ -149,11 +154,37 @@ poświadczenia Access i oczekiwanego `GITHUB_SHA`.
 - Kontrola repozytorium: brak wartości lokalnej konfiguracji/sekretów;
   tymczasowy lokalny plik transportu tokenu Access usunięty po testach.
 
-Automatyzację faktycznie przetestowano na push gałęzi infrastrukturalnej,
-tym samym jobem, który po scaleniu działa na main. PR #3 jeszcze niescalony,
-więc run po jego scaleniu do main nie mógł dotąd wystąpić. Końcowy commit
-dokumentacji i usunięcia triggera bootstrap nie zmienia wdrożonej aplikacji;
-API status identyfikuje faktycznie wdrożony commit powyżej.
+Automatyzację początkowo przetestowano na push gałęzi infrastrukturalnej.
+Po formalnym odbiorze zweryfikowano również pierwszy rzeczywisty deploy
+z main — wyniki poniżej. Każdy kolejny commit dokumentacji na main także
+uruchamia workflow; `/api/preview/status` identyfikuje rzeczywiście wdrożony SHA.
+
+## Weryfikacja zamknięcia po scaleniu do main — 2026-12-20
+
+- PR #3 przed merge: MERGEABLE, wszystkie raportowane kontrole SUCCESS;
+  [finalne kontrole PR](https://github.com/mdziam78/multisport-wix/actions/runs/50670153376).
+- PR #3 scalony z oczekiwanym HEAD `2d0b38c` do main jako `23198b6`.
+  Lokalny main zaktualizowany przez fast-forward, zgodny z origin/main (0/0).
+- [Pierwszy automatyczny deploy z main](https://github.com/mdziam78/multisport-wix/actions/runs/50671860257):
+  event push, SHA `23198b624ab32a416bec8802f23bdb110b3e5973`, SUCCESS.
+  npm ci, typecheck, lint, Next/OpenNext build, dry-run, deploy ze strict
+  oraz pełny test chronionego PREVIEW zakończone powodzeniem.
+- Test runtime po deployu: `/`, `/robots.txt`, `/api/preview/status` HTTP 200
+  po Access; anonimowy dostęp odrzucony. X-Robots-Tag noindex na wszystkich
+  testowanych trasach; robots zawiera Disallow: /. Strona nadal zawiera
+  Multisport, bez diagnostyki development, kluczy i URL Supabase.
+- Status zwrócił `environment: preview`, `supabaseDataApi: available` oraz
+  dokładnie SHA uruchomienia GitHub. Jest to rzeczywista sonda Data API,
+  z ograniczeniami opisanymi wyżej, bez zmian danych/schematu Supabase.
+- Niezależny odczyt Cloudflare API potwierdził APP_GIT_SHA = `23198b6…`,
+  APP_ENV = preview, Access przypisany do całego Workera, workers.dev włączone
+  i alternatywne Version URLs wyłączone.
+- Pełne scalenie potwierdzone przez git merge-base --is-ancestor gałęzi
+  ms-01-03-preview w main. Gałąź robocza po zamknięciu jest usuwana lokalnie
+  i zdalnie; dokumentacja odbioru trafia osobnym commitem na main.
+- Token Access należy odnowić **przed 20.03.2027**; rekomendowana rotacja
+  **06.03.2027**. Wymaga aktualizacji obu GitHub Secrets i polityki Service
+  Auth, testu workflow oraz unieważnienia poprzedniego tokenu.
 
 Rollback: w Cloudflare Workers wybrać poprzednią zweryfikowaną wersję tego
 Workera (lub odwrócić commit na main przez PR). Nie dotykać produkcji ani baz
@@ -161,4 +192,5 @@ innych produktów. Klucze API Cloudflare i token testowy Access rotuje właścic
 w GitHub Secrets; utrata tokenu Access blokuje test CI, nie otwiera PREVIEW.
 
 Nie wdrażano PRODUCTION, nie zmieniano DNS multisport.pl, nie rozpoczynano
-MS-01-04. Odbiór właściciela pozostaje odrębną decyzją.
+MS-01-04. Design System musi zostać zaprojektowany i uzgodniony z właścicielem
+przed implementacją; tego podetapu nie rozpoczęto.
