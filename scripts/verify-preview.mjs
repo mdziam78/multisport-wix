@@ -9,6 +9,7 @@ const request = (path, authenticated = true) => fetch(new URL(path, origin), {
   redirect: "manual", signal: AbortSignal.timeout(15000),
   headers: authenticated ? headers : {},
 });
+async function verifyDeployment() {
 const anonymous = await request("/", false);
 assert.ok([302, 401, 403].includes(anonymous.status), "PREVIEW nie blokuje dostępu anonimowego.");
 for (const path of ["/", "/robots.txt", "/api/preview/status"]) {
@@ -29,4 +30,19 @@ for (const path of ["/", "/robots.txt", "/api/preview/status"]) {
     assert.equal(status.commit, process.env.GITHUB_SHA);
   }
 }
-console.log("PREVIEW: ochrona, HTTP, noindex, Supabase Data API i commit — OK.");
+}
+
+// Cloudflare can briefly serve the previous version while a deployment propagates.
+// Every attempt must pass all checks, including the exact expected Git commit.
+let lastError;
+for (let attempt = 0; attempt < 10; attempt++) {
+  try {
+    await verifyDeployment();
+    console.log("PREVIEW: ochrona, HTTP, noindex, Supabase Data API i commit — OK.");
+    process.exit(0);
+  } catch (error) {
+    lastError = error;
+    if (attempt < 9) await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+}
+throw lastError;
