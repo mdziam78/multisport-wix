@@ -1,5 +1,5 @@
 # MULTISPORT MASTER CONTRACT v1.0
-Data: 2026-12-20 | Status: zasady zatwierdzone przez właściciela; dokument do odbioru.
+Data: 2026-12-20 | Status: ZATWIERDZONY przez właściciela 2026-12-20. MS-00-01 odebrany.
 ## Produkt
 Multisport.pl to prosty generator one-page pozyskujących kontakty dla mikroprzedsiębiorców sportu i fitness. Nie jest uniwersalnym edytorem stron ani CRM. Silnik niezależny od branży, wydzielony moduł, bez osobnego mikroserwisu. Jedna strona na firmę i jeden właściciel w MVP; język polski, PLN. Cel UX: publikacja w mniej niż 5 minut, nie gwarancja.
 ## Zakres MVP
