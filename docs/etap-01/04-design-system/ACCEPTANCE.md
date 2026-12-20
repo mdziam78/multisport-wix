@@ -5,7 +5,7 @@ Karta: https://trello.com/c/1WvvQREi.
 Kontrakt bazowy: `36e13c080ddde88bce46b488c88e52ae040ff879`.
 Gałąź: `ms-01-04-design-system`; przed rozpoczęciem main = origin/main (0/0).
 
-Status: implementacja i kontrole lokalne ukończone; publikacja PREVIEW w toku.
+Status: DO ODBIORU — implementacja, kontrole techniczne i wdrożenie PREVIEW potwierdzone.
 **Odbiór wizualny właściciela: oczekuje. Nie oznaczać jako Odebrane.**
 
 Docelowy adres odbioru:
@@ -84,9 +84,9 @@ i treść ENERGY na `/design-system`, nagłówek noindex i obecność linku na `
 Nadal sprawdza blokadę anonimowego dostępu, robots, Supabase Data API i dokładny SHA.
 Sekrety nie są dodawane do Git ani raportów; `.env.local` i artefakty pozostają ignorowane.
 
-Po zielonym PR dozwolone jest scalenie wyłącznie dla chronionego PREVIEW,
-zgodnie z poleceniem właściciela. Wyniki wdrożenia i powiązanie PR/SHA zostaną
-dopisane po rzeczywistym wykonaniu. Karta trafi do „Do odbioru” dopiero po nim.
+Scalenie po zielonych kontrolach wykonano wyłącznie dla chronionego PREVIEW,
+zgodnie z poleceniem właściciela. Wyniki wdrożenia i powiązanie PR/SHA poniżej.
+Karta może przejść do „Do odbioru”; ostateczne „Odebrane” wymaga decyzji właściciela.
 Nie rozpoczęto kolejnego podetapu.
 
 ## Historia PR i wdrożeń
@@ -104,6 +104,35 @@ Końcowy test odczytał katalog HTTP 200 z noindex, ale błędnie szukał tekstu
 wewnątrz h1 po usunięciu znaczników, bez zmiany wyglądu lub aplikacji.
 Nie traktujemy tego nieudanego przebiegu jako pełnej pozytywnej weryfikacji.
 Anonimowy odczyt `/` i `/design-system`: HTTP 302 do Cloudflare Access.
+
+Poprawka testu: PR [#5](https://github.com/mdziam78/multisport-wix/pull/5),
+commit `97e44ccd8b53d73b0138a766210328862c62428e`,
+[CI PR PASS](https://github.com/mdziam78/multisport-wix/actions/runs/50675630818),
+scalenie `f0f118988ae9db6fbeb2c7752e81f42f14d176e0`.
+
+Pełna [weryfikacja wdrożenia main — PASS](https://github.com/mdziam78/multisport-wix/actions/runs/50675779219)
+zakończona 20.12.2026 o 20:27 UTC. Build OpenNext, typecheck, lint, pakowanie,
+deploy i test odczytu działają. Test przy użyciu istniejącego sekretu Access w CI
+potwierdził rzeczywiste:
+
+- HTTP 200 na `/`, `/design-system`, `/robots.txt` i `/api/preview/status`;
+- oczekiwany nagłówek h1 i katalog ENERGY, link na ekranie startowym;
+- `X-Robots-Tag: noindex` na badanych trasach i `Disallow: /` w robots;
+- blokadę anonimowego dostępu;
+- `supabaseDataApi: available`;
+- commit równy `f0f118988ae9db6fbeb2c7752e81f42f14d176e0`.
+
+Niezależny odczyt API Cloudflare potwierdził `APP_ENV=preview` i ten sam
+`APP_GIT_SHA`. Aplikacja Access nadal obejmuje cały Worker; nic w jej konfiguracji
+nie zmieniano. Lokalne main i origin/main zgodne (0/0), drzewo czyste po scaleniu.
+Dokumentacja końcowa jest zapisywana osobnym commitem; każdy kolejny push main
+automatycznie przebudowuje i weryfikuje PREVIEW w tym samym workflow.
+
+Widok przygotowano do oceny właściciela na desktop i mobile pod adresem powyżej.
+Kontrola HTTP za Access potwierdza dostępność wdrożonej strony; przegląd wizualny
+wykonawcy dotyczył lokalnej aplikacji i zrzutów. Ostatecznej oceny wizualnej
+w chronionym PREVIEW nie zastępuje test CI. Nie udzielono odbioru za właściciela.
+Gałąź pozostaje dostępna do ewentualnych poprawek w tej samej karcie.
 
 ## Źródła
 
