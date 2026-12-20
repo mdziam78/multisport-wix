@@ -7,7 +7,7 @@ function ProductShowcase() {
     <div className="landing-showcase">
       <Image
         src="/images/landing/hero-laptop.png"
-        alt="Przykładowa strona trenera personalnego FITLAB na srebrnym laptopie, z trzema limonkowymi pasami w tle"
+        alt="Przykładowa strona trenera personalnego FITLAB na laptopie i smartfonie, z trzema limonkowymi pasami w tle"
         width={1648}
         height={928}
         sizes="(max-width: 900px) 100vw, 55vw"
