@@ -4,4 +4,6 @@ Prosty generator stron one-page dla mikroprzedsiębiorców. Next.js + TypeScript
 - [Zasady agentów](AGENTS.md)
 - [Tablica Trello](https://trello.com/b/4tj0BMKZ/multisport-page-builder)
 
-Stan: dokumentacja fundamentu; aplikacja, Supabase i preview jeszcze nie uruchomione. Pierwszy podetap techniczny MS-01-01.
+Stan: aplikacja Next.js uruchamiana lokalnie (MS-01-01); Supabase i preview jeszcze nie uruchomione.
+
+Uruchomienie lokalne (Node.js >= 20.9): `npm install`, `npm run dev`, następnie http://localhost:3000.
