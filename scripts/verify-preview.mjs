@@ -39,9 +39,12 @@ async function verifyDeployment() {
       assert.ok(!body.includes("Supabase:"));
     } else if (path === "/design-system") {
       assert.match(response.headers.get("content-type") ?? "", /text\/html/);
-      assert.match(body, /ENERGY/);
-      assert.match(body, /Mniej tarcia/);
-      assert.match(body, /Więcej energii/);
+      assert.ok(body.includes("ENERGY"), "Brak katalogu ENERGY.");
+      const heading = (body.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "")
+        .replace(/<[^>]*>/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      assert.equal(heading, "Mniej tarcia.Więcej energii.", "Niepoprawny nagłówek katalogu ENERGY.");
     } else if (path === "/robots.txt") {
       assert.match(body, /Disallow: \//);
     } else {
