@@ -3,8 +3,10 @@
 - Data: 2026-12-20
 - Karta: https://trello.com/c/y6qfDsqM
 - Wykonawca: Claude Code
-- Status: DO ODBIORU — oczekuje na decyzję właściciela (odbiór techniczny na podstawie dowodów).
-- Commit aplikacji: f16744e (gałąź `ms-01-01-nextjs`).
+- Decyzja właściciela (2026-12-20): „odbieram MS-01-01, scal PR”.
+- Wynik: ODEBRANE — odbiór techniczny na podstawie dowodów poniżej.
+- Commit aplikacji: f16744e; PR: https://github.com/mdziam78/multisport-wix/pull/1, scalony do `main` jako 089df48.
+- Następny podetap: MS-01-02 – Konfiguracja Supabase (start wyłącznie na polecenie właściciela).
 
 ## Wersje (stabilne, przypięte w package.json i package-lock.json)
 
