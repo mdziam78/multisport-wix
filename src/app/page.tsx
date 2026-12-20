@@ -1,23 +1,25 @@
 import { SupabaseConnectionStatus } from "@/lib/supabase/connection-status";
 import { isDevelopmentSurface } from "@/lib/development-surface";
+import { SiteHeader } from "@/features/landing/site-header";
+import { SiteHero } from "@/features/landing/site-hero";
 import Link from "next/link";
+import "@/features/landing/landing.css";
 
 export const dynamic = "force-dynamic";
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-6 text-center">
-      <h1 className="text-2xl font-semibold">Multisport</h1>
-      <p>Aplikacja Next.js działa.</p>
-      {process.env.NODE_ENV === "development" && <SupabaseConnectionStatus />}
+    <div className="energy min-h-screen bg-card text-foreground">
+      <SiteHeader />
+      <main className="overflow-hidden">
+        <SiteHero />
+      </main>
       {isDevelopmentSurface() && (
-        <Link
-          href="/design-system"
-          className="text-sm underline underline-offset-4"
-        >
-          Design System / ENERGY
-        </Link>
+        <aside className="mx-auto max-w-[1728px] px-5 pb-5 text-xs text-muted-foreground sm:px-8 lg:px-12">
+          {process.env.NODE_ENV === "development" && <SupabaseConnectionStatus />}
+          <Link href="/design-system" className="underline underline-offset-4">Design System / ENERGY</Link>
+        </aside>
       )}
-    </main>
+    </div>
   );
 }
