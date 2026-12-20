@@ -8,4 +8,8 @@ Stan: MS-01-01 i MS-01-02 odebrane — Next.js i dedykowany Supabase działają 
 MS-01-03 odebrany: [chronione PREVIEW](https://multisport-wix-preview.mdziam.workers.dev)
 oraz [konfiguracja i dowody](docs/etap-01/03-preview/ACCEPTANCE.md).
 
+MS-01-04 / ENERGY: [katalog komponentów](https://multisport-wix-preview.mdziam.workers.dev/design-system)
+w chronionym PREVIEW, [wyniki weryfikacji](docs/etap-01/04-design-system/ACCEPTANCE.md).
+Odbiór wizualny właściciela pozostaje wymagany. Lokalnie katalog: http://localhost:3000/design-system.
+
 Uruchomienie lokalne (Node.js >= 20.9): `npm ci`, skopiuj `.env.example` do `.env.local` i uzupełnij konfigurację dedykowanego projektu, `npm run dev`, następnie http://localhost:3000. Instrukcja i dowody: [MS-01-02](docs/etap-01/02-supabase/ACCEPTANCE.md).
