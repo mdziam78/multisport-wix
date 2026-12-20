@@ -2,7 +2,13 @@
 
 Data: 2026-12-20. Wykonawca: Codex.
 Karta: https://trello.com/c/uYRZseAg.
-Status: przygotowane do odbioru technicznego; decyzja właściciela oczekiwana.
+Status: ODEBRANE — odbiór techniczny przez właściciela 2026-12-20.
+Decyzja właściciela: „Potwierdzam odbiór techniczny MS-01-02 – Konfiguracja Supabase.”
+Commit implementacji: `c93ad2d95e1b7b4922ddd74a024c322fae88bc97`.
+PR: https://github.com/mdziam78/multisport-wix/pull/2 — scalony do main
+jako `2bd55f7a580a56faab1a5431da9fdec7ebc67df3` po ponownym build,
+typecheck i lint (wszystkie exit 0). GitHub nie raportował statusów CI ani
+uruchomień Actions dla PR; automatyzacja stanowi zakres MS-01-03.
 Gałąź: `ms-01-02-supabase`, baza: `1395fdb`.
 
 ## Zależność i Git
@@ -106,4 +112,4 @@ Brak migracji oznacza, że nie ma jeszcze polityk RLS do testowania.
 
 Podetap techniczny przedstawiony do odbioru przez dowody i localhost;
 publiczne preview pozostaje wyłączone zgodnie z poleceniem właściciela.
-MS-01-03 nie rozpoczęto. PR jest przekazywany przez kartę Trello.
+Właściciel odrębnie zlecił MS-01-03 po odbiorze tego podetapu.
