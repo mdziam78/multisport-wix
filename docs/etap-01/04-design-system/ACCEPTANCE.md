@@ -5,8 +5,19 @@ Karta: https://trello.com/c/1WvvQREi.
 Kontrakt bazowy: `36e13c080ddde88bce46b488c88e52ae040ff879`.
 Gałąź: `ms-01-04-design-system`; przed rozpoczęciem main = origin/main (0/0).
 
-Status: DO ODBIORU — implementacja, kontrole techniczne i wdrożenie PREVIEW potwierdzone.
-**Odbiór wizualny właściciela: oczekuje. Nie oznaczać jako Odebrane.**
+Status: ODEBRANE — kontrole techniczne i wdrożenie PREVIEW potwierdzone,
+odbiór wizualny zatwierdzony przez właściciela 20.12.2026.
+
+## Formalny odbiór właściciela
+
+Decyzja właściciela w rozmowie: „zatwierdzam odbiór wizualny”.
+Zatwierdzenie dotyczy MS-01-04 — Design System / ENERGY, udostępnionego
+w chronionym PREVIEW pod adresem poniżej. Wersja przy odbiorze:
+`1f8404368f76bc301ad9f9420a934da4d6ae2ade`, wdrożona po scaleniu PR #4–#6.
+[Weryfikacja tej wersji — PASS](https://github.com/mdziam78/multisport-wix/actions/runs/50676232423).
+To odbiór właściciela, a nie akceptacja zastąpiona testami wykonawcy.
+Podetap zamknięty; nie rozpoczęto kolejnego. Zapis odbioru zmienia wyłącznie
+dokumentację, bez zmian zaakceptowanego interfejsu i infrastruktury.
 
 Docelowy adres odbioru:
 https://multisport-wix-preview.mdziam.workers.dev/design-system.
@@ -86,7 +97,7 @@ Sekrety nie są dodawane do Git ani raportów; `.env.local` i artefakty pozostaj
 
 Scalenie po zielonych kontrolach wykonano wyłącznie dla chronionego PREVIEW,
 zgodnie z poleceniem właściciela. Wyniki wdrożenia i powiązanie PR/SHA poniżej.
-Karta może przejść do „Do odbioru”; ostateczne „Odebrane” wymaga decyzji właściciela.
+Po formalnej akceptacji właściciela karta otrzymuje status „Odebrane”.
 Nie rozpoczęto kolejnego podetapu.
 
 ## Historia PR i wdrożeń
@@ -130,9 +141,9 @@ automatycznie przebudowuje i weryfikuje PREVIEW w tym samym workflow.
 
 Widok przygotowano do oceny właściciela na desktop i mobile pod adresem powyżej.
 Kontrola HTTP za Access potwierdza dostępność wdrożonej strony; przegląd wizualny
-wykonawcy dotyczył lokalnej aplikacji i zrzutów. Ostatecznej oceny wizualnej
-w chronionym PREVIEW nie zastępuje test CI. Nie udzielono odbioru za właściciela.
-Gałąź pozostaje dostępna do ewentualnych poprawek w tej samej karcie.
+wykonawcy dotyczył lokalnej aplikacji i zrzutów. Test CI nie zastępuje oceny
+właściciela. Po przekazaniu do odbioru właściciel zatwierdził wygląd — decyzję
+zapisano w sekcji formalnego odbioru powyżej.
 
 ## Źródła
 
