@@ -7,6 +7,6 @@ const result = spawnSync(process.execPath, [
   "node_modules/wrangler/bin/wrangler.js", "deploy", "--strict",
   "--secrets-file", ".cloudflare/preview-secrets.json",
   "--var", `APP_GIT_SHA:${commit}`, "--var", "APP_ENV:preview",
-  "--message", `MS-01-03 PREVIEW ${commit}`,
+  "--message", `MS-01-03-PREVIEW-${commit}`,
 ], { stdio: "inherit" });
 process.exit(result.status ?? 1);
