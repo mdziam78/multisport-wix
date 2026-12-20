@@ -1,28 +1,20 @@
+import Image from "next/image";
 import { ArrowUpRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 function ProductShowcase() {
   return (
-    <div className="landing-showcase" role="img" aria-label="Przykładowe strony internetowe trenera fitness i studia jogi na laptopie oraz telefonie">
-      <div className="landing-orbit" />
-      <div className="landing-laptop">
-        <div className="landing-laptop-screen">
-          <div className="landing-demo-top"><strong>ADAM<span>FIT.</span></strong><span>O MNIE &nbsp; OFERTA &nbsp; KONTAKT</span></div>
-          <div className="landing-fitness-demo">
-            <div className="landing-fitness-photo" />
-            <div className="landing-fitness-copy"><small>TRENER PERSONALNY</small><strong>Silniejszy.<br/>Każdego dnia.</strong><span>Trening dopasowany do Ciebie.</span><b>Umów trening ↗</b></div>
-          </div>
-          <div className="landing-demo-services"><strong>Twoja droga do formy.</strong><div><span>Trening personalny</span><span>Plan treningowy</span><span>Trening online</span></div></div>
-        </div>
-        <div className="landing-laptop-base" />
-      </div>
-      <div className="landing-phone">
-        <div className="landing-phone-screen">
-          <div className="landing-phone-top"><strong>balance.</strong><span>☰</span></div>
-          <div className="landing-yoga-demo"><div className="landing-yoga-photo"/><div><small>STUDIO JOGI</small><strong>Znajdź swój<br/>rytm.</strong><span>Oddech. Ruch. Harmonia.</span><b>Dołącz do zajęć ↗</b></div></div>
-          <div className="landing-phone-bottom"><strong>Przestrzeń dla Ciebie.</strong><span>Joga · Pilates · Relaks</span></div>
-        </div>
-      </div>
+    <div className="landing-showcase">
+      <Image
+        src="/images/landing/hero-laptop.png"
+        alt="Przykładowa strona trenera personalnego FITLAB na srebrnym laptopie, z trzema limonkowymi pasami w tle"
+        width={1648}
+        height={928}
+        sizes="(max-width: 900px) 100vw, 55vw"
+        unoptimized
+        priority
+        className="landing-product-image"
+      />
     </div>
   );
 }
