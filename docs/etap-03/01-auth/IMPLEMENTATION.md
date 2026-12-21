@@ -2,6 +2,14 @@
 
 Data: 21.12.2026. Wykonawca: Codex. Gałąź: ms-03-01-auth.
 Karta: https://trello.com/c/j4PvuZWR. Roboczy PR: https://github.com/mdziam78/multisport-wix/pull/26.
+Kod i lokalne wyniki: 4139d92da45c8c177a184c08c884af5f19004701.
+CI tego kodu: [PREVIEW](https://github.com/mdziam78/multisport-wix/actions/runs/50867831735),
+[Auth UI](https://github.com/mdziam78/multisport-wix/actions/runs/50867831860),
+[Landing UI](https://github.com/mdziam78/multisport-wix/actions/runs/50867831816).
+Są to kontrole PR, nie wdrożenie. Zapis tych odnośników jest osobnym commitem dokumentacji.
+Wszystkie trzy kontrole powyższego SHA zakończyły się SUCCESS. Finalny npm ci,
+typecheck, lint, Next/OpenNext build i dry-run przeszły w CI; Auth UI wykonało
+21 testów bez kont i poczty, a istniejąca regresja landing również przeszła.
 
 **Kod tras zaimplementowany; pełne testy e-mail i sesji oraz zdalne wdrożenie niewykonane. Nie do odbioru.**
 Kontrakt v1.0 zatwierdzony przez właściciela. Brak ACCEPTANCE.md i kolejnego kontraktu.
