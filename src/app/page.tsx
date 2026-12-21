@@ -6,6 +6,7 @@ import { SiteHowItWorks } from "@/features/landing/site-how-it-works";
 import { SiteAudience } from "@/features/landing/site-audience";
 import { SiteBenefits } from "@/features/landing/site-benefits";
 import { SiteTemplateStudio } from "@/features/landing/site-template-studio";
+import { SitePricing } from "@/features/landing/site-pricing";
 import { SiteHero } from "@/features/landing/site-hero";
 import Link from "next/link";
 import "@/features/landing/landing.css";
@@ -23,6 +24,7 @@ export default function Home() {
         <SiteAudience />
         <SiteBenefits />
         <SiteTemplateStudio />
+        <SitePricing />
       </main>
       {isDevelopmentSurface() && (
         <aside className="mx-auto max-w-[1728px] px-5 pb-5 text-xs text-muted-foreground sm:px-8 lg:px-12">

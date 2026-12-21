@@ -1,5 +1,6 @@
 # MULTISPORT MASTER CONTRACT v1.0
 Data: 2026-12-20 | Status: ZATWIERDZONY przez właściciela 2026-12-20. MS-00-01 odebrany.
+Aktualizacja decyzji produktowej MS-02-08: 2026-12-21 (szczegóły w docs/etap-02/08-pricing/CONTRACT.md).
 ## Produkt
 Multisport.pl to prosty generator one-page pozyskujących kontakty dla mikroprzedsiębiorców sportu i fitness. Nie jest uniwersalnym edytorem stron ani CRM. Silnik niezależny od branży, wydzielony moduł, bez osobnego mikroserwisu. Jedna strona na firmę i jeden właściciel w MVP; język polski, PLN. Cel UX: publikacja w mniej niż 5 minut, nie gwarancja.
 ## Zakres MVP
@@ -7,7 +8,7 @@ Multisport.pl to prosty generator one-page pozyskujących kontakty dla mikroprze
 - Sekcje: Hero, O mnie/nas, Oferta, Kontakt; opcjonalnie Cennik i Galeria (do 6 zdjęć). Brak pustych sekcji, fikcyjnych opinii, dyplomów, statystyk i placeholderów na publicznych stronach.
 - Trzy szablony POWER, BALANCE, ELITE; wspólny model danych i komponenty, mobile first. Użytkownik wybiera styl i kolor, nie projektuje layoutu.
 - Panel: Moja strona, Edytuj, Kontakty, Statystyki, Ustawienia. Formularze zapisują lead i powiadamiają właściciela e-mailem. Podstawowe SEO i statystyki. AI wspiera tekst na podstawie faktów, nie generuje kodu. Ręczna edycja zawsze dostępna.
-- Publikacja na subdomenie; wersja darmowa i jeden abonament płatny, ceny do odrębnego zatwierdzenia. Własne domeny i integracje Fitfind/Fitguru poza MVP.
+- FREE (0 zł): publikacja pod www.multisport.pl/twojanazwa; PRO (69,00 zł, okres rozliczeniowy i netto/brutto do potwierdzenia): publikacja pod twojanazwa.multisport.pl. Oba plany: hosting/SSL, responsywność, trzy szablony, samodzielna edycja, formularz kontaktowy, podstawowe SEO. PRO dodatkowo: galeria (do 6 zdjęć), cennik usług, statystyki odwiedzin, AI do treści i usunięcie oznaczeń Multisport. Bez komercyjnego limitu kontaktów; zabezpieczenia przed nadużyciami pozostają obowiązkowe. Własne domeny i integracje Fitfind/Fitguru poza MVP. Szczegóły adresacji, zmian planu i rozliczeń wymagają kontraktów przed implementacją.
 - Zakaz: drag-and-drop, własny HTML/CSS, blog, podstrony, sklep, rezerwacje, CRM, system opinii, wielojęzyczność, zarządzanie pracownikami.
 ## Architektura
 Next.js App Router, TypeScript strict, Tailwind/shadcn, Supabase PostgreSQL/Auth/RLS od początku, GitHub, docelowo Cloudflare Workers/R2, Stripe. Innowatt AI/Communication Gateway opcjonalne, nie blokują MVP. Wersje i kompatybilność sprawdzić w odpowiednich podetapach; nie tworzyć zasobów płatnych bez zgody. Zero Lovable.
