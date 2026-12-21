@@ -28,9 +28,11 @@ export function SiteAudience() {
           </ul>
           <Button type="button" aria-disabled="true" title="Kreator w przygotowaniu" className="audience-cta cursor-default rounded-[16px] font-extrabold hover:bg-primary">Stwórz swoją stronę <ArrowUpRight aria-hidden="true" className="size-5"/></Button>
         </div>
-        <div className="audience-visual" aria-label="Przykładowe działalności sportowe">
-          <div className="audience-stripe" aria-hidden="true"/>
-          {portraits.map(portrait => {const Icon=portrait.icon;return <figure key={portrait.image} className={`audience-portrait ${portrait.className}`}><div className="audience-photo"><Image src={`/images/landing/${portrait.image}`} alt="" fill sizes="(max-width: 720px) 40vw, (max-width: 1050px) 30vw, 23vw" unoptimized/><div className="audience-photo-shade"/></div><figcaption><Icon aria-hidden="true"/><span>{portrait.title}<br/>{portrait.second}</span></figcaption></figure>;})}
+        <div className="audience-visual">
+          <div className="audience-stripes" aria-hidden="true"><i/><i/><i/></div>
+          <div className="audience-portraits" role="region" aria-label="Przykładowe działalności sportowe" tabIndex={0}>
+          {portraits.map(portrait => {const Icon=portrait.icon;return <figure key={portrait.image} className={`audience-portrait ${portrait.className}`}><div className="audience-photo"><Image src={`/images/landing/${portrait.image}`} alt="" fill sizes="(max-width: 600px) 70vw, (max-width: 1050px) 30vw, 19vw" unoptimized/><div className="audience-photo-shade"/></div><figcaption><Icon aria-hidden="true"/><span>{portrait.title}<br/>{portrait.second}</span></figcaption></figure>;})}
+          </div>
         </div>
       </div>
     </section>
