@@ -21,7 +21,7 @@ export function SiteAudience() {
       <div className="audience-inner">
         <div className="audience-copy">
           <p className="audience-eyebrow"><i aria-hidden="true"/>DLA KOGO?<i aria-hidden="true"/></p>
-          <h2 id="audience-heading">Dla wszystkich, którzy <span>rozwijają biznes w aktywności.</span></h2>
+          <h2 id="audience-heading">Dla wszystkich, którzy <span>dbają o aktywność w biznesie.</span></h2>
           <p className="audience-lead">Multisport Web Page Creator to rozwiązanie dla obiektów, trenerów i specjalistów, którzy chcą być tam, gdzie są ich klienci – online.</p>
           <ul className="audience-groups">
             {groups.map(group => {const Icon=group.icon;return <li key={group.title}><span className="audience-group-icon"><Icon aria-hidden="true"/></span><div><h3>{group.title}</h3><p>{group.description}</p></div></li>;})}
