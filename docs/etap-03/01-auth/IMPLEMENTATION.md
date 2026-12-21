@@ -3,6 +3,12 @@
 Data: 21.12.2026. Wykonawca: Codex.
 Karta: https://trello.com/c/j4PvuZWR.
 Gałąź: `ms-03-01-auth`, baza `63f78175328aa9554e28dcbe0ec448e70734f0ce`.
+Commit kodu i opisanych testów: `c4294be6346c3779239be7dec5f29330052c99b4`.
+Roboczy [PR #26](https://github.com/mdziam78/multisport-wix/pull/26).
+[CI kodu — PASS](https://github.com/mdziam78/multisport-wix/actions/runs/50860628051):
+npm ci, typecheck, lint, build:preview i dry-run. Deploy i weryfikacja zdalna
+zgodnie z istniejącym workflow nie wykonują się dla PR. Zapis tego wyniku
+stanowi kolejny commit wyłącznie dokumentacyjny.
 
 **Implementacja częściowa, zablokowana przed pełnym Auth. Nie do odbioru.**
 Nie utworzono ACCEPTANCE.md i nie wdrożono tej wersji na zdalne PREVIEW.
@@ -105,6 +111,10 @@ odmówiło zapisu standardowego cache; powtórzenie z autoryzowanym dostępem pr
 OpenNext ostrzega o Windows i eksperymentalnej obsłudze Node middleware.
 Pakowanie i opisany odczyt w rzeczywistym lokalnym workerd działają;
 odświeżanie zalogowanej sesji i zdalne PREVIEW nadal wymagają testów.
+Uruchomiony watcher lokalnego Wranglera podczas kolejnego builda widział
+przejściowo brakujące pliki `.open-next`. Nie jest to pozytywny test;
+runtime należy uruchamiać po zakończeniu builda, bez równoległego nadpisywania
+jego artefaktów. Procesy testowe są zatrzymywane po weryfikacji.
 
 Niewykonane: rejestracja, potwierdzenie, poprawne logowanie, reset i nowe hasło,
 zużyte/błędne/wygasłe linki, odświeżenie/wygasanie zalogowanej sesji,
