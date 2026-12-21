@@ -1,7 +1,7 @@
 # MS-03-01 — realizacja Auth
 
 Data: 21.12.2026. Wykonawca: Codex. Gałąź: ms-03-01-auth.
-Karta: https://trello.com/c/j4PvuZWR. Roboczy PR: https://github.com/mdziam78/multisport-wix/pull/26.
+Karta: https://trello.com/c/j4PvuZWR. Scalony PR: https://github.com/mdziam78/multisport-wix/pull/26.
 Aktualny wariant bez dodatkowego sekretu: 15b32098004ada0ef712bfdd5584b7630a47d178.
 PR #26 scalono wyłącznie do PREVIEW jako 8ae31c8501ad42302b97b2f81b7e702625902a09.
 [Wdrożenie i weryfikacja SUCCESS](https://github.com/mdziam78/multisport-wix/actions/runs/50873699831):
@@ -20,7 +20,7 @@ Wszystkie trzy kontrole powyższego SHA zakończyły się SUCCESS. Finalny npm c
 typecheck, lint, Next/OpenNext build i dry-run przeszły w CI; Auth UI wykonało
 21 testów bez kont i poczty, a istniejąca regresja landing również przeszła.
 
-**PREVIEW wdrożone i sprawdzone technicznie. Automatyczny test LIVE zatrzymany na bramce Access; logowanie w Chromium odrzucone przez dostawcę jako niebezpieczne. W Chrome właściciela odczytano rzeczywiste /app z potwierdzonym adresem. Pełny test i odbiór niewykonane.**
+**PREVIEW wdrożone i sprawdzone technicznie. Automatyczny test LIVE zatrzymany na bramce Access; logowanie w Chromium odrzucone przez dostawcę jako niebezpieczne. Właściciel potwierdził ręczne przepływy konta, resetu, niezależnych sesji i ciągłości. Pełny automatyczny LIVE i odbiór niewykonane; pozostałe braki opisano poniżej.**
 Kontrakt v1.0 zatwierdzony przez właściciela. Brak ACCEPTANCE.md i kolejnego kontraktu.
 
 ## Kod i bezpieczeństwo
@@ -72,23 +72,30 @@ Testy UI: 360/768/1440, axe WCAG A/AA i 2.1 AA, brak overflow, klawiatura, show/
 
 Pierwszy rozszerzony przebieg: 19 PASS/1 FAIL (ERR_CONNECTION_RESET podczas restartu po edycji configu). Po ustabilizowaniu 21/21 PASS, bez osłabiania zabezpieczeń. Offline aktualizacja lockfile: ENOTCACHED dla opcjonalnego pakietu platformowego; nie uznano jej za npm ci. Zgodność finalnego lockfile sprawdza istniejące CI przez rzeczywiste npm ci. OpenNext ostrzega o Windows i eksperymentalnym Node Proxy; lokalny workerd działa w opisanym zakresie. Nie uruchamiać watchera podczas przebudowy .open-next.
 
-## Testy realnego konta — częściowa obserwacja, brak pełnego wyniku
+## Testy realnego konta — wyniki ręczne i blokada automatyzacji
 
-Osobne tests/auth-live.spec.ts i playwright.auth-live.config.ts, wyłączone z domyślnych testów PR. Kontrolowane konto, rzeczywiste UI i wiadomości Supabase, bez mocków. Trace/screenshot/video wyłączone, hasła nie są używane w logowanych locator.fill. Właściciel otwiera rzeczywistą wiadomość w tym samym oknie testowym. Agent nie kopiuje linków do czatu/plików ani nie zapisuje tokenów. Test czeka na wynik rzeczywistego callbacku, nie zastępuje linku tokenem administracyjnym.
+PREVIEW, Chrome właściciela, wdrożony SHA 8ae31c8501ad42302b97b2f81b7e702625902a09. Wyniki poniżej pochodzą z kolejnych potwierdzeń właściciela w rozmowie; nie są wynikami automatycznego Playwright. Odczyt natywnego okna Chrome dodatkowo potwierdził rzeczywiste /app i ekran „Moje konto” z potwierdzonym adresem. Dane konta i linki nie są zapisywane w raporcie.
 
-PREVIEW: AUTH_TEST_BASE_URL wskazuje chroniony URL, AUTH_TEST_MANUAL_ACCESS=1 i --headed wymagają normalnego zalogowania właściciela do Access osobno w obu kontekstach. Test nie kopiuje cookies między kontekstami ani nie pobiera/przekazuje tokenów Access.
+| Scenariusz | Wynik ręczny właściciela |
+| --- | --- |
+| Rejestracja i rzeczywisty link potwierdzający e-mail | działa |
+| Sesja po odświeżeniu /app | działa |
+| Wylogowanie i odmowa ponownego wejścia do /app | działa |
+| Ponowne logowanie | działa |
+| Rzeczywista wiadomość resetu i ustawienie nowego hasła | działa |
+| Logowanie nowym hasłem, odrzucenie starego | działa |
+| Odrzucenie ponownie użytego linku resetu | działa |
+| Osobne logowanie w Chrome zwykłym i incognito | działa |
+| Wylogowanie w zwykłym Chrome pozostawia sesję incognito | działa |
+| Ciągłość sesji i reload po oczekiwaniu | działa zgodnie z założeniem |
 
-Przebieg LIVE zatrzymano przed rejestracją: właściciel zgłosił odrzucenie logowania w Chromium jako niebezpiecznego i zalogował się we własnym Chrome. Nie obchodzono odmowy i nie kopiowano cookies/profilu. Narzędzie browser access host jest niedostępne; odczyt natywnego okna Chrome potwierdził rzeczywisty URL PREVIEW /app i ekran „Moje konto” z potwierdzonym adresem. Właściciel otrzymał pytanie o przebieg rejestracji/potwierdzenia; sam odczyt nie stanowi dowodu pozostałych scenariuszy.
+Instrukcję testu oczekiwania przekazano około 20:55 CET, a potwierdzenie odnotowano o 22:11 CET 21.12.2026. Między instrukcją a odnotowaniem wyniku upłynęło ponad 65 minut. Nie odczytano jednak faktycznego exp ani zmiany tokenu tej sesji: potwierdza to ręczny test ciągłości, nie osobny dowód odświeżenia po wygaśnięciu. Niezależność sesji tego samego konta nie dowodzi izolacji przyszłych danych biznesowych.
 
-Właściciel następnie potwierdził w rozmowie: „Tak, rejestracja i link potwierdzający zadziałały”. Rejestracja i rzeczywiste potwierdzenie e-maila na PREVIEW mają wynik pozytywny ręcznego testu właściciela. Nie jest to wynik automatycznego Playwright. Przekazano kolejny zestaw: odświeżenie sesji, wylogowanie/odmowa /app i ponowne logowanie; odpowiedź oczekiwana. W poniższej liście rejestracja/potwierdzenie nadal pozostają niewykonane automatycznie.
+Automatyczny LIVE uruchomiono poleceniem AUTH_TEST_BASE_URL=<PREVIEW> AUTH_TEST_MANUAL_ACCESS=1 npx playwright test -c playwright.auth-live.config.ts --headed. Zatrzymano go przed rejestracją i wysyłką wiadomości (exit 1 po przerwaniu), ponieważ właściciel zgłosił odrzucenie logowania w Chromium jako niebezpiecznego i użył własnego Chrome. Nie obchodzono odmowy i nie kopiowano cookies/profilu. Narzędzie browser access host jest niedostępne. Nie deklaruje się automatycznego LIVE PASS.
 
-Właściciel odpowiedział „wszystko działa” na powyższy trzyczęściowy zestaw: zachowanie sesji po odświeżeniu, wylogowanie wraz z odmową dostępu do /app oraz ponowne logowanie. Wszystkie trzy scenariusze mają wynik pozytywny ręcznego testu na PREVIEW. Następnie przekazano test resetu przez rzeczywistą wiadomość: nowe hasło, odrzucenie starego hasła i ponownego użycia linku; wynik oczekiwany. Nie uznano tego potwierdzenia za odbiór całego kontraktu ani za dowód naturalnego wygaśnięcia lub izolacji niezależnych kontekstów.
+Osobne tests/auth-live.spec.ts i playwright.auth-live.config.ts są wyłączone z domyślnych testów PR. Kontrolowane konto, rzeczywiste UI i wiadomości Supabase, bez mocków; trace/screenshot/video wyłączone. Hasła nie są używane w logowanych locator.fill. Właściciel otwiera rzeczywistą wiadomość w tym samym oknie testowym; agent nie kopiuje linków do czatu/plików ani nie zapisuje tokenów. Test nie zastępuje linku tokenem administracyjnym. Oba konteksty wymagają normalnego Access; test nie przenosi tokenów między nimi.
 
-Na zestaw resetu właściciel odpowiedział „działa”: rzeczywista wiadomość resetu, zmiana hasła, logowanie nowym hasłem, odrzucenie starego hasła i ponownie użytego linku mają wynik pozytywny ręcznego testu PREVIEW. Automatyczny LIVE pozostaje niewykonany. Przekazano sprawdzenie dwóch niezależnych kontekstów Chrome zwykły/incognito: brak przejęcia sesji i lokalne wylogowanie bez zakończenia drugiej sesji; wynik oczekiwany. Naturalnego wygaśnięcia nadal nie sprawdzono.
-
-Właściciel potwierdził „działa” również dla dwóch kontekstów: zwykły Chrome/incognito, wymagane osobne logowanie aplikacyjne oraz zachowanie sesji incognito po wylogowaniu w zwykłym Chrome. To pozytywny ręczny test niezależności sesji tego samego konta, nie izolacji przyszłych danych biznesowych. Około 20:55 CET przekazano test ciągłości: pozostawienie okna incognito i reload po co najmniej 65 minutach od ostatniego logowania. Wynik oczekiwany. Bez odczytu faktycznego exp tokenu taki test nie stanowi samodzielnego dowodu odnowienia po wygaśnięciu. Automatyczny test oparty o zweryfikowany exp nadal jest zablokowany przed logowaniem.
-
-Do wykonania: prawdziwa rejestracja/potwierdzenie, poprawne/błędne logowanie, dwa konteksty, URL/reload, wylogowanie, reset/nowe hasło/ponowne użycie linku i utrata cookies. Rozszerzony test naturalnego wygaśnięcia odczytuje czas z faktycznego getClaims, czeka do exp+2 s i sprawdza odnowienie cookies przez aplikację oraz ponowny reload. Nie zmienia tokenu, expires_at, polityki projektu ani weryfikacji. Usunięcie sesji w teście dotyczy tylko cookies Supabase; niezależna bramka Access pozostaje aktywna. Zapisany test ma maksymalnie 2 h z czasem ręcznych kroków; TTL powyżej 70 min jest raportowany jako wymagający dłuższego rzeczywistego oczekiwania. Żaden wynik tego testu nie został jeszcze uznany za PASS. Odbiór właściciela niewykonany.
+Pozostałe braki: pełny automatyczny LIVE, utrata cookies w rzeczywistej potwierdzonej sesji oraz odświeżenie po naturalnym wygaśnięciu z dowodem faktycznego exp. Zapisany test odczytuje exp z getClaims, czeka do exp+2 s i sprawdza odnowienie cookies przez aplikację i ponowny reload. Nie zmienia tokenu, expires_at, polityki projektu ani weryfikacji. Utrata sesji dotyczy tylko cookies Supabase, zachowując niezależny Access. Limit przebiegu wynosi 2 h; TTL powyżej 70 min jest raportowany jako wymagający dłuższego rzeczywistego oczekiwania. Tego testu nie uznano za PASS. Blokada dotyczy domknięcia weryfikacji, a nie zgłoszonego błędu przepływów aplikacji. Brak formalnego odbioru i ACCEPTANCE.md.
 
 ## CI i odtworzenie
 
