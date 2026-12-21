@@ -6,18 +6,18 @@
 .how-intro h2{font-size:clamp(34px,4.1vw,66px);font-weight:850;line-height:1.13;letter-spacing:-.055em}
 .how-intro h2 span{display:inline;box-decoration-break:clone;background:linear-gradient(transparent 62%,var(--primary) 62%,var(--primary) 91%,transparent 91%);padding-inline:.05em}
 .how-intro>div{color:var(--muted-foreground);font-size:clamp(15px,1.4vw,21px);line-height:1.6;margin-top:20px}
-.how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(22px,3vw,48px);row-gap:0;list-style:none;padding:0;margin:0}
-.how-step{position:relative;min-width:0;display:grid;grid-template-rows:subgrid;grid-row:span 2;container-type:inline-size}
-.how-step-copy{position:relative;isolation:isolate;padding-top:clamp(37px,5vw,75px);padding-bottom:22px;flex:1}
+.how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:clamp(22px,3vw,48px);list-style:none;padding:0;margin:0}
+.how-step{position:relative;min-width:0;display:flex;flex-direction:column}
+.how-step-copy{position:relative;isolation:isolate;padding-top:clamp(37px,5vw,75px);padding-bottom:22px;flex:1 0 auto}
 .how-number{position:absolute;top:-8px;left:2px;z-index:-1;font-size:clamp(72px,8vw,130px);font-weight:850;font-style:italic;line-height:1;letter-spacing:-.09em;color:#d9dedb}
 .how-step-heading{display:flex;gap:14px;align-items:center}
 .how-step-heading>span{display:grid;place-items:center;flex-shrink:0;width:clamp(46px,4.8vw,72px);aspect-ratio:1;border-radius:20px;background:#e6f9ac;color:#344503}
 .how-step-heading svg{width:54%;height:54%;stroke-width:1.8}
 .how-step-heading h3{font-size:clamp(20px,2.1vw,33px);font-weight:850;line-height:1.16;letter-spacing:-.045em}
 .how-step-copy>p{margin-top:16px;line-height:1.55;font-size:clamp(14px,1.2vw,18px);color:var(--muted-foreground)}
-.how-demo{border:1px solid #d5dad6;border-radius:18px;background:linear-gradient(150deg,#fff,#f2f4f3);padding:5%;box-shadow:0 18px 34px #1c292323,0 2px 6px #1c292310;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:visible;position:relative;font-size:clamp(9px,2.8cqw,14px);transition:transform 300ms ease}
-.how-demo>div{display:flex;flex-direction:column;flex:1;min-width:0}
-.how-demo-body{display:flex;flex-direction:column;flex:1;min-width:0}
+.how-demo{border:1px solid #d5dad6;border-radius:18px;background:linear-gradient(150deg,#fff,#f2f4f3);padding:clamp(15px,1.5vw,25px);box-shadow:0 18px 34px #1c292323,0 2px 6px #1c292310;min-width:0;min-height:clamp(268px,22vw,375px);height:auto;flex:0 0 auto;display:flex;flex-direction:column;overflow:visible;position:relative;font-size:clamp(10px,.87vw,14px);transition:transform 300ms ease}
+.how-demo>div{display:flex;flex-direction:column;flex:1 0 auto;min-width:0}
+.how-demo-body{display:flex;flex-direction:column;flex:1 0 auto;min-width:0}
 .how-step:hover .how-demo{transform:translateY(-5px)}
 .how-demo-brand{display:flex;align-items:center;gap:5px;font-weight:850;font-style:italic;font-size:1.15em}
 .how-demo-brand svg{width:1.8em;height:auto}
@@ -51,19 +51,17 @@
 .how-demo-result>strong{font-size:1.9em;font-weight:850;letter-spacing:-.04em}
 .how-demo-result>span{font-size:.83em;line-height:1.4}
 .how-demo-address{font-size:.72em;width:100%;margin-top:3%;gap:3px;white-space:normal;overflow-wrap:anywhere}
-.how-demo-site{width:100%;min-width:0;align-self:center;transform:none;font-size:clamp(7px,2.25cqw,12px);filter:drop-shadow(0 9px 5px #0003)}
-.how-demo-site-screen{position:relative;border:clamp(3px,1.1cqw,5px) solid #202326;border-radius:6px 6px 2px 2px;overflow:hidden;background:#15191b;aspect-ratio:16/10;color:white}
+.how-demo-site{width:100%;min-width:0;align-self:center;transform:none;font-size:.82em;filter:drop-shadow(0 9px 5px #0003)}
+.how-demo-site-screen{position:relative;border:4px solid #202326;border-radius:6px 6px 2px 2px;overflow:hidden;background:#15191b;aspect-ratio:16/10;color:white}
 .how-demo-site-screen>div{position:absolute;inset:0;background:linear-gradient(90deg,#090b10eb,transparent);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6%;gap:.4em}
 .how-demo-site-screen b{font-size:1.6em;font-weight:850;line-height:1}
 .how-demo-site-screen span{font-size:.64em}
 .how-demo-site-screen i{font-size:.58em;font-style:normal;font-weight:800;background:var(--primary);color:#171717;border-radius:999px;padding:.55em;white-space:nowrap}
-.how-demo-site-base{position:relative;height:clamp(5px,1.8cqw,9px);margin-inline:-3%;background:linear-gradient(#e4e6e8,#a3a8ad 45%,#666b70);border-radius:0 0 45% 45% / 0 0 80% 80%}.how-demo-site-base:after{content:"";position:absolute;left:40%;width:20%;top:0;height:35%;background:#7d8185;border-radius:0 0 4px 4px}
+.how-demo-site-base{position:relative;height:7px;margin-inline:-3%;background:linear-gradient(#e4e6e8,#a3a8ad 45%,#666b70);border-radius:0 0 45% 45% / 0 0 80% 80%}.how-demo-site-base:after{content:"";position:absolute;left:40%;width:20%;top:0;height:35%;background:#7d8185;border-radius:0 0 4px 4px}
 .how-connector{position:absolute;right:calc(-1 * clamp(22px,3vw,48px) / 2 - 15px);bottom:20%;z-index:2;display:grid;place-items:center;width:30px;height:30px;background:var(--primary);border-radius:50%;box-shadow:0 0 0 4px #f8f9f5}
 .how-connector svg{width:20px;height:20px}
-.how-cta{text-align:center;margin-top:clamp(34px,5vw,76px)}
+.how-cta{position:relative;clear:both;text-align:center;margin-top:clamp(40px,5vw,76px)}
 .how-cta button{box-shadow:0 10px 24px #a0cb2633}
-@media(max-width:1050px){.how-grid{grid-template-columns:1fr;max-width:490px;margin-inline:auto;gap:40px}.how-step{display:flex;flex-direction:column;grid-row:auto}.how-step-copy{padding-top:45px;padding-bottom:18px}.how-number{font-size:90px}.how-step-heading h3{font-size:26px}.how-connector{right:calc(50% - 15px);bottom:-35px;transform:rotate(90deg)}.how-demo{font-size:clamp(10px,2.8cqw,14px)}}
+@media(max-width:1050px){.how-grid{grid-template-columns:1fr;max-width:490px;margin-inline:auto;gap:40px}.how-step-copy{padding-top:45px;padding-bottom:18px}.how-number{font-size:90px}.how-step-heading h3{font-size:26px}.how-connector{right:calc(50% - 15px);bottom:-35px;transform:rotate(90deg)}.how-demo{min-height:0;padding:5%;font-size:clamp(10px,2.8vw,14px)}}
 @media(prefers-reduced-motion:reduce){.how-demo{transition:none}.how-step:hover .how-demo{transform:none}}
 
-/* Fallback for older browsers: content-driven height, never clip the demo. */
-@supports not (grid-template-rows:subgrid){.how-step{display:flex;flex-direction:column;grid-row:auto}.how-demo{flex:1}}
