@@ -5,7 +5,11 @@ import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const navigation = ["Jak to działa", "Szablony", "Cennik"];
+const navigation = [
+  { label: "Jak to działa", href: "#jak-to-dziala" },
+  { label: "Szablony", href: "#szablony" },
+  { label: "Cennik", href: "#cennik" },
+];
 
 function Brand() {
   return (
@@ -24,12 +28,8 @@ function Brand() {
 function Navigation({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
   return (
     <nav aria-label={mobile ? "Nawigacja mobilna" : "Nawigacja główna"} className={mobile ? "flex flex-col gap-1" : "flex items-center gap-7 xl:gap-10"}>
-      {navigation.map((label) => (label === "Jak to działa" || label === "Szablony") ? (
-        <a key={label} href={label === "Szablony" ? "#szablony" : "#jak-to-dziala"} onClick={onNavigate} className={`font-bold text-foreground ${mobile ? "flex min-h-12 items-center rounded-lg px-3 text-base" : "whitespace-nowrap text-[15px] xl:text-base"}`}>{label}</a>
-      ) : (
-        <button key={label} type="button" aria-disabled="true" title="Sekcja w przygotowaniu" className={`cursor-default text-left font-bold text-foreground ${mobile ? "min-h-12 rounded-lg px-3 text-base" : "whitespace-nowrap text-[15px] xl:text-base"}`}>
-          {label}
-        </button>
+      {navigation.map(({ label, href }) => (
+        <a key={label} href={href} onClick={onNavigate} className={`font-bold text-foreground ${mobile ? "flex min-h-12 items-center rounded-lg px-3 text-base" : "whitespace-nowrap text-[15px] xl:text-base"}`}>{label}</a>
       ))}
     </nav>
   );
