@@ -25,6 +25,11 @@ async function verifyDeployment() {
     "/design-system",
     "/robots.txt",
     "/api/preview/status",
+    "/logowanie",
+    "/rejestracja",
+    "/odzyskaj-haslo",
+    "/ustaw-haslo",
+    "/auth/blad",
   ]) {
     const response = await request(path);
     assert.equal(response.status, 200, "Niedostępna trasa PREVIEW.");
@@ -47,13 +52,26 @@ async function verifyDeployment() {
       assert.equal(heading, "Mniej tarcia.Więcej energii.", "Niepoprawny nagłówek katalogu ENERGY.");
     } else if (path === "/robots.txt") {
       assert.match(body, /Disallow: \//);
-    } else {
+    } else if (path === "/api/preview/status") {
       const status = JSON.parse(body);
       assert.equal(status.environment, "preview");
       assert.equal(status.supabaseDataApi, "available");
       assert.equal(status.commit, process.env.GITHUB_SHA);
+    } else {
+      assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+      assert.match(response.headers.get("content-type") ?? "", /text\/html/);
+      if (path === "/ustaw-haslo") assert.ok(!body.includes('name="password"'), "Formularz resetu bez zweryfikowanego przeplywu.");
     }
   }
+  const app = await request("/app");
+  assert.ok([303, 307].includes(app.status), "Anonimowy /app nie zostal odrzucony.");
+  assert.ok(new URL(app.headers.get("location"), origin).pathname === "/logowanie");
+  assert.match(app.headers.get("cache-control") ?? "", /no-store/);
+  const badCallback = await request("/auth/confirm?code=invalid&next=https://example.invalid");
+  assert.equal(badCallback.status, 303);
+  assert.equal(new URL(badCallback.headers.get("location"), origin).pathname, "/auth/blad");
+  const anonymousAuth = await request("/logowanie", false);
+  assert.ok([302, 401, 403].includes(anonymousAuth.status), "Auth dostepne bez Cloudflare Access.");
 }
 
 // Cloudflare can briefly serve the previous version while a deployment propagates.

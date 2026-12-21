@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // AGENTS.md is an owner-approved governance document; Next.js must not rewrite it.
   agentRules: false,
+  logging: { incomingRequests: { ignore: [/\/auth\/confirm(?:\?|$)/] }, serverFunctions: false },
   async headers() {
     return [{
       source: "/:path*",

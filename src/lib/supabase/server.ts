@@ -4,25 +4,26 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
 
-export async function createClient() {
+export async function createClient({ readOnly = false, useSession = false }: { readOnly?: boolean; useSession?: boolean } = {}) {
   const { url, publishableKey } = getSupabaseConfig();
   const cookieStore = await cookies();
 
   // Request-scoped client: never share cookies between requests.
   return createServerClient(url, publishableKey, {
+    cookieOptions: { secure: process.env.APP_ENV === "preview", sameSite: "lax", httpOnly: true },
     global: {
       fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
     },
     cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
+      // Existing public infrastructure probes never need a user's session.
+      // Auth explicitly opts in; this also keeps diagnostics outside Proxy
+      // from refreshing/writing cookies during a public Server Component render.
+      getAll: () => useSession ? cookieStore.getAll() : [],
       setAll(cookiesToSet) {
-        // Server Components cannot write cookies. Auth refresh and its response
-        // cache headers must be implemented together in the separate Auth stage.
-        cookiesToSet.forEach(({ name, value, options }) =>
-          cookieStore.set(name, value, options),
-        );
+        // Only Server Components opt into readOnly. Proxy refreshes before render.
+        // Actions/Route Handlers must surface write failures, never hide them.
+        if (useSession && !readOnly) cookiesToSet.forEach(({ name, value, options }) =>
+          cookieStore.set(name, value, options));
       },
     },
   });
