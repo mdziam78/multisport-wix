@@ -2,6 +2,15 @@
 
 Data: 21.12.2026. Wykonawca: Codex. Gałąź: ms-03-01-auth.
 Karta: https://trello.com/c/j4PvuZWR. Roboczy PR: https://github.com/mdziam78/multisport-wix/pull/26.
+Aktualny wariant bez dodatkowego sekretu: 15b32098004ada0ef712bfdd5584b7630a47d178.
+PR #26 scalono wyłącznie do PREVIEW jako 8ae31c8501ad42302b97b2f81b7e702625902a09.
+[Wdrożenie i weryfikacja SUCCESS](https://github.com/mdziam78/multisport-wix/actions/runs/50873699831):
+realne trasy Auth, Access, no-store/noindex, anonimowe /app, zamknięty callback,
+Data API i dokładnie powyższy SHA. Działające /logowanie, /rejestracja,
+/odzyskaj-haslo, /ustaw-haslo pod https://multisport-wix-preview.mdziam.workers.dev.
+CI wariantu bez sekretu: [PREVIEW](https://github.com/mdziam78/multisport-wix/actions/runs/50873096730),
+[Auth UI](https://github.com/mdziam78/multisport-wix/actions/runs/50873096807),
+[Landing UI](https://github.com/mdziam78/multisport-wix/actions/runs/50873096710) — wszystkie SUCCESS.
 Historyczny kod wariantu z dodatkowym sekretem: 4139d92da45c8c177a184c08c884af5f19004701.
 CI tego kodu: [PREVIEW](https://github.com/mdziam78/multisport-wix/actions/runs/50867831735),
 [Auth UI](https://github.com/mdziam78/multisport-wix/actions/runs/50867831860),
@@ -11,7 +20,7 @@ Wszystkie trzy kontrole powyższego SHA zakończyły się SUCCESS. Finalny npm c
 typecheck, lint, Next/OpenNext build i dry-run przeszły w CI; Auth UI wykonało
 21 testów bez kont i poczty, a istniejąca regresja landing również przeszła.
 
-**Kod tras zaimplementowany; pełne testy e-mail i sesji oraz zdalne wdrożenie niewykonane. Nie do odbioru.**
+**PREVIEW wdrożone i sprawdzone technicznie. Automatyczny test LIVE zatrzymany na bramce Access; logowanie w Chromium odrzucone przez dostawcę jako niebezpieczne. W Chrome właściciela odczytano rzeczywiste /app z potwierdzonym adresem. Pełny test i odbiór niewykonane.**
 Kontrakt v1.0 zatwierdzony przez właściciela. Brak ACCEPTANCE.md i kolejnego kontraktu.
 
 ## Kod i bezpieczeństwo
@@ -37,7 +46,7 @@ Właściciel przekazał kontrolowany adres i zgodę na testy. Sprawdzono tylko a
 
 Historycznie automatyczny przegląd uprawnień odrzucił trwały zapis AUTH_FLOW_SECRET w GitHub Secrets. Właściciel następnie zabronił przekazywania sekretów i polecił kontynuować. Operacja nie została wykonana ani ponowiona inną drogą. Wymaganie dodatkowego klucza całkowicie usunięto, zamiast uzyskiwać lub przekazywać go innym kanałem. Zwykła sesja bez podpisanego, świeżego recovery nadal nie uprawnia do resetu. Zakaz właściciela pozostaje w mocy; nie jest to prośba o jego zmianę.
 
-Dedykowany Supabase multisport-wix, wspólny LOCAL/PREVIEW zgodnie z MS-01-03. Zastany brak własnego SMTP i edycji domyślnych szablonów. Domyślna poczta dopuszcza członków organizacji i ma limit 2 wiadomości/h; dostępność dla wskazanego adresu pozostaje do sprawdzenia. W tej kontynuacji nie wysyłano jeszcze wiadomości; pełny test planowany na PREVIEW bez powtórzenia wysyłki lokalnej.
+Dedykowany Supabase multisport-wix, wspólny LOCAL/PREVIEW zgodnie z MS-01-03. Zastany brak własnego SMTP i edycji domyślnych szablonów. Domyślna poczta dopuszcza członków organizacji i ma limit 2 wiadomości/h; dostępność dla wskazanego adresu pozostaje do sprawdzenia. Automatyczny test uruchomiono na PREVIEW, ale zatrzymano przed wysyłką wiadomości na etapie bramki Access. Wysyłka nie jest powtarzana lokalnie.
 
 Wcześniej zapisano i odczytano wyłącznie w tym projekcie:
 - Site URL https://multisport-wix-preview.mdziam.workers.dev (wcześniej http://localhost:3000).
@@ -50,7 +59,7 @@ Panel wcześniej zgłaszał przekroczenie limitu organizacji z możliwymi ograni
 
 | Kontrola | Wynik |
 | --- | --- |
-| npm install --save-exact iron-session@9.1.1 | exit 0, 4 pakiety, 0 podatności |
+| npm uninstall iron-session | exit 0, usunięto 4 pakiety, 0 podatności |
 | npm run typecheck | exit 0 |
 | npm run lint | exit 0 |
 | npm run build:preview, w tym npm run build | exit 0, wszystkie trasy Auth dynamiczne |
@@ -63,13 +72,15 @@ Testy UI: 360/768/1440, axe WCAG A/AA i 2.1 AA, brak overflow, klawiatura, show/
 
 Pierwszy rozszerzony przebieg: 19 PASS/1 FAIL (ERR_CONNECTION_RESET podczas restartu po edycji configu). Po ustabilizowaniu 21/21 PASS, bez osłabiania zabezpieczeń. Offline aktualizacja lockfile: ENOTCACHED dla opcjonalnego pakietu platformowego; nie uznano jej za npm ci. Zgodność finalnego lockfile sprawdza istniejące CI przez rzeczywiste npm ci. OpenNext ostrzega o Windows i eksperymentalnym Node Proxy; lokalny workerd działa w opisanym zakresie. Nie uruchamiać watchera podczas przebudowy .open-next.
 
-## Testy realnego konta — przygotowane, niewykonane
+## Testy realnego konta — częściowa obserwacja, brak pełnego wyniku
 
 Osobne tests/auth-live.spec.ts i playwright.auth-live.config.ts, wyłączone z domyślnych testów PR. Kontrolowane konto, rzeczywiste UI i wiadomości Supabase, bez mocków. Trace/screenshot/video wyłączone, hasła nie są używane w logowanych locator.fill. Właściciel otwiera rzeczywistą wiadomość w tym samym oknie testowym. Agent nie kopiuje linków do czatu/plików ani nie zapisuje tokenów. Test czeka na wynik rzeczywistego callbacku, nie zastępuje linku tokenem administracyjnym.
 
 PREVIEW: AUTH_TEST_BASE_URL wskazuje chroniony URL, AUTH_TEST_MANUAL_ACCESS=1 i --headed wymagają normalnego zalogowania właściciela do Access osobno w obu kontekstach. Test nie kopiuje cookies między kontekstami ani nie pobiera/przekazuje tokenów Access.
 
-Do wykonania po blokadzie: prawdziwa rejestracja/potwierdzenie, poprawne/błędne logowanie, dwa konteksty, URL/reload, wylogowanie, reset/nowe hasło/ponowne użycie linku i utrata cookies. Naturalne wygaśnięcie/odświeżenie wymaga rzeczywistego upływu ważności; niewykonane, bez modyfikacji exp lub wyłączania weryfikacji. Nie ma zdalnej weryfikacji SHA za Access ani odbioru właściciela.
+Przebieg LIVE zatrzymano przed rejestracją: właściciel zgłosił odrzucenie logowania w Chromium jako niebezpiecznego i zalogował się we własnym Chrome. Nie obchodzono odmowy i nie kopiowano cookies/profilu. Narzędzie browser access host jest niedostępne; odczyt natywnego okna Chrome potwierdził rzeczywisty URL PREVIEW /app i ekran „Moje konto” z potwierdzonym adresem. Właściciel otrzymał pytanie o przebieg rejestracji/potwierdzenia; sam odczyt nie stanowi dowodu pozostałych scenariuszy.
+
+Do wykonania: prawdziwa rejestracja/potwierdzenie, poprawne/błędne logowanie, dwa konteksty, URL/reload, wylogowanie, reset/nowe hasło/ponowne użycie linku i utrata cookies. Rozszerzony test naturalnego wygaśnięcia odczytuje czas z faktycznego getClaims, czeka do exp+2 s i sprawdza odnowienie cookies przez aplikację oraz ponowny reload. Nie zmienia tokenu, expires_at, polityki projektu ani weryfikacji. Usunięcie sesji w teście dotyczy tylko cookies Supabase; niezależna bramka Access pozostaje aktywna. Zapisany test ma maksymalnie 2 h z czasem ręcznych kroków; TTL powyżej 70 min jest raportowany jako wymagający dłuższego rzeczywistego oczekiwania. Żaden wynik tego testu nie został jeszcze uznany za PASS. Odbiór właściciela niewykonany.
 
 ## CI i odtworzenie
 
@@ -77,6 +88,6 @@ PR PREVIEW używa fixture bez sekretów/deploya. Nowy workflow Auth UI testuje z
 
 LOCAL: npm ci, istniejące .env.local dedykowanego projektu, npm run dev; osobno npx playwright test tests/auth.spec.ts. Pełny test: npx playwright test -c playwright.auth-live.config.ts --headed, po świadomej konfiguracji kontrolowanego konta, ręcznego odbioru poczty i normalnego dostępu Access.
 
-Rollback przez revert własnych commitów w PR, bez niszczenia kont/bazy i cudzych zmian. Poprzednie Site URL/redirecty podano wyżej. Przyszła produkcja wymaga osobnej bazy i konfiguracji. Nie ma nowego zdalnego wdrożenia do wycofania.
+Rollback przez revert własnych commitów w PR lub poprzednią zweryfikowaną wersję istniejącego Workera, bez niszczenia kont/bazy i cudzych zmian. Poprzednie Site URL/redirecty podano wyżej. Przyszła produkcja wymaga osobnej bazy i konfiguracji. Wdrożenie bieżące wyłącznie PREVIEW.
 
 Źródła: [SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow), [hasła](https://supabase.com/docs/guides/auth/passwords), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [Next bezpieczeństwo](https://nextjs.org/docs/app/guides/data-security), [OpenNext](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/), [Playwright](https://playwright.dev/docs/auth), [iron-session](https://github.com/vvo/iron-session). Skille: Supabase, Workers best practices, Wrangler; osobnych skilli developerskich Next/Playwright nie było w katalogu, API sprawdzono w dokumentacji i pakietach.
