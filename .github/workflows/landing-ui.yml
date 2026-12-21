@@ -1,0 +1,49 @@
+name: Landing UI regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/features/landing/**"
+      - "src/app/page.tsx"
+      - "src/app/globals.css"
+      - "tests/landing-*.spec.ts"
+      - ".github/workflows/landing-ui.yml"
+      - "playwright.config.ts"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  landing-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "22.19.0"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Run landing browser tests against Next.js
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/landing-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://localhost:3000/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/ > /dev/null
+          npm run test:ui -- tests/landing-regression.spec.ts tests/landing-template-studio.spec.ts
