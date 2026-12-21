@@ -50,15 +50,15 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b border-black/[0.05] bg-white/95 backdrop-blur-md" onKeyDown={(event) => { if (event.key === "Escape" && open) { setOpen(false); document.getElementById("landing-menu-toggle")?.focus(); } }}>
-      <div className="mx-auto flex h-[76px] max-w-[1728px] items-center justify-between gap-5 px-5 sm:px-8 lg:h-[100px] lg:px-12 xl:px-16">
+      <div className="mx-auto flex h-[76px] max-w-[1728px] items-center justify-between gap-5 px-5 sm:px-8 min-[1200px]:h-[100px] lg:px-12 xl:px-16">
         <Brand />
-        <div className="hidden lg:block"><Navigation /></div>
-        <div className="hidden lg:block"><Actions /></div>
-        <Button id="landing-menu-toggle" type="button" variant="ghost" size="icon" className="lg:hidden" aria-label={open ? "Zamknij menu" : "Otwórz menu"} aria-expanded={open} aria-controls="landing-mobile-menu" onClick={() => setOpen(!open)}>
+        <div className="hidden min-[1200px]:block"><Navigation /></div>
+        <div className="hidden min-[1200px]:block"><Actions /></div>
+        <Button id="landing-menu-toggle" type="button" variant="ghost" size="icon" className="min-[1200px]:hidden" aria-label={open ? "Zamknij menu" : "Otwórz menu"} aria-expanded={open} aria-controls="landing-mobile-menu" onClick={() => setOpen(!open)}>
           {open ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-6" />}
         </Button>
       </div>
-      <div id="landing-mobile-menu" hidden={!open} className="border-t bg-card px-5 pb-6 pt-3 lg:hidden">
+      <div id="landing-mobile-menu" hidden={!open} className="border-t bg-card px-5 pb-6 pt-3 min-[1200px]:hidden">
         <Navigation mobile onNavigate={() => setOpen(false)} />
         <div className="mt-4"><Actions mobile /></div>
       </div>

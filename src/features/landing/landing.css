@@ -93,3 +93,11 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-device-laptop, .landing-device-phone { animation: none; }
 }
+
+/* Marketing page only: smooth anchor navigation without affecting Auth. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-hero) { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing-hero) { scroll-behavior: auto; }
+}

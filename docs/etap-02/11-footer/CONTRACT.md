@@ -1,0 +1,3 @@
+# MS-02-11 – Footer
+Karta: https://trello.com/c/T5NR4zSO. Wykonawca: ChatGPT. Akceptacja referencji przez właściciela 21.12.2026: „Jest super. Możesz zamykać”.
+Po Final CTA jasna stopka, identyczny znak z Headera, krótki opis, aktywne kotwice do istniejących sekcji (Jak to działa, Szablony, Cennik, FAQ), cienki separator i © Multisport Web Page Creator. Mobile: czytelny układ pionowy i cele dotykowe. Bez fikcyjnych danych operatora, kontaktów, social i dokumentów prawnych; ich uzupełnienie jest bramką release. Bez zmian Auth, konfiguracji i produkcji. Odbiór po CI, wdrożeniu PREVIEW i ocenie właściciela.
