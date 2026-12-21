@@ -1,5 +1,5 @@
 # MS-03-01 — Auth / fundament aplikacji
-Wersja 1.0 – projekt do akceptacji właściciela, 21.12.2026
+Wersja 1.0 – zatwierdzona do realizacji przez właściciela, 21.12.2026. Nie jest to odbiór implementacji.
 Wykonawca: Codex | Karta: https://trello.com/c/j4PvuZWR
 Zależności: odebrane MS-01-02, MS-01-03, MS-01-04.
 Numeracja: MS-02 zostało wykorzystane na landing page; MS-03-01 oznacza pierwszy podetap Auth z pierwotnej roadmapy. Nie zmieniaj samodzielnie pozostałej numeracji.
