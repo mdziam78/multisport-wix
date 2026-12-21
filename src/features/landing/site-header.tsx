@@ -24,8 +24,8 @@ function Brand() {
 function Navigation({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
   return (
     <nav aria-label={mobile ? "Nawigacja mobilna" : "Nawigacja główna"} className={mobile ? "flex flex-col gap-1" : "flex items-center gap-7 xl:gap-10"}>
-      {navigation.map((label) => label === "Jak to działa" ? (
-        <a key={label} href="#jak-to-dziala" onClick={onNavigate} className={`font-bold text-foreground ${mobile ? "flex min-h-12 items-center rounded-lg px-3 text-base" : "whitespace-nowrap text-[15px] xl:text-base"}`}>{label}</a>
+      {navigation.map((label) => (label === "Jak to działa" || label === "Szablony") ? (
+        <a key={label} href={label === "Szablony" ? "#szablony" : "#jak-to-dziala"} onClick={onNavigate} className={`font-bold text-foreground ${mobile ? "flex min-h-12 items-center rounded-lg px-3 text-base" : "whitespace-nowrap text-[15px] xl:text-base"}`}>{label}</a>
       ) : (
         <button key={label} type="button" aria-disabled="true" title="Sekcja w przygotowaniu" className={`cursor-default text-left font-bold text-foreground ${mobile ? "min-h-12 rounded-lg px-3 text-base" : "whitespace-nowrap text-[15px] xl:text-base"}`}>
           {label}
