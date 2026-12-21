@@ -13,21 +13,25 @@
 .audience-groups h3{font-size:clamp(17px,1.5vw,23px);font-weight:850;letter-spacing:-.025em}
 .audience-groups p{font-size:clamp(13px,1.1vw,16px);line-height:1.5;color:var(--muted-foreground);margin-top:3px}
 .audience-cta{min-height:58px;padding-inline:28px!important;font-size:clamp(15px,1.3vw,19px);box-shadow:0 12px 26px #a0cb2633}
-.audience-visual{position:relative;isolation:isolate;min-width:0;aspect-ratio:1.1;margin-inline:auto;width:100%}
-.audience-stripe{position:absolute;z-index:-1;top:-15%;bottom:-15%;left:44%;width:18%;background:linear-gradient(180deg,#e3ff8a,var(--primary) 65%,#aee91b);transform:skewX(-25deg);pointer-events:none}
-.audience-portrait{position:absolute;top:7%;width:37%;height:84%;border:5px solid white;border-radius:clamp(17px,2.4vw,35px);margin:0;overflow:hidden;background:#1a222b;box-shadow:0 18px 34px #16251829;transform:rotate(-8deg);transition:transform 300ms ease;isolation:isolate}
-.audience-fitness{left:1%;z-index:1;top:3%;height:83%}
-.audience-balance{left:32%;z-index:3;top:12%;height:87%}
-.audience-sport{right:0;z-index:2;top:8%;height:84%}
+.audience-visual{position:relative;isolation:isolate;min-width:0;width:100%;margin-inline:auto;padding-block:clamp(35px,5vw,75px)}
+.audience-stripes{position:absolute;z-index:-1;inset:0 6%;display:flex;align-items:stretch;justify-content:center;gap:7%;transform:skewX(-23deg);pointer-events:none}
+.audience-stripes i{display:block;width:24%;background:linear-gradient(155deg,var(--primary),#dcff78);border-radius:2px}
+.audience-stripes i:nth-child(2){transform:translateY(3%)}
+.audience-stripes i:nth-child(3){transform:translateY(6%)}
+.audience-portraits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:clamp(8px,1vw,17px);padding:22px 4px;position:relative}
+.audience-portraits:focus-visible{outline:2px solid #51660d;outline-offset:6px;border-radius:12px}
+.audience-portrait{position:relative;min-width:0;aspect-ratio:0.59;border:4px solid white;border-radius:clamp(16px,1.8vw,28px);margin:0;overflow:hidden;background:#1a222b;box-shadow:0 14px 26px #16251829;isolation:isolate;transition:transform 300ms ease;--portrait-offset:0px;transform:translateY(var(--portrait-offset))}
+.audience-balance{--portrait-offset:-18px}
 .audience-photo{position:absolute;inset:0;overflow:hidden}
-.audience-photo img{object-fit:cover;transform:scale(1.05) rotate(8deg)}
-.audience-fitness img{object-position:55% center}
+.audience-photo img{object-fit:cover}
+.audience-fitness img{object-position:58% center}
 .audience-balance img{object-position:53% center}
-.audience-sport img{object-fit:contain;object-position:50% 32%;background:#edf0ee;transform:scale(1.08) rotate(8deg)}
-.audience-photo-shade{position:absolute;inset:0;background:linear-gradient(transparent 45%,#11192350 62%,#111923f5 100%)}
-.audience-portrait figcaption{position:absolute;z-index:1;bottom:5%;left:6%;right:5%;display:flex;align-items:center;gap:9px;color:white;font-size:clamp(12px,1.35vw,22px);font-weight:850;line-height:1.15;letter-spacing:-.035em;transform:rotate(8deg)}
-.audience-portrait figcaption svg{width:1.55em;height:1.55em;flex-shrink:0;color:var(--primary);stroke-width:1.7}
-.audience-portrait:hover{transform:translateY(-5px) rotate(-8deg)}
-@media(max-width:1050px){.audience-inner{grid-template-columns:1fr;gap:50px;max-width:800px}.audience-copy h2{max-width:650px}.audience-visual{max-width:720px}.audience-portrait figcaption{font-size:clamp(12px,2.4vw,20px)}}
-@media(max-width:480px){.landing-audience{padding-block:52px}.audience-inner{gap:34px;padding-inline:20px}.audience-copy h2{font-size:36px}.audience-visual{aspect-ratio:1.05}.audience-portrait{border-width:3px;width:39%;border-radius:15px}.audience-fitness{left:1%}.audience-balance{left:31%}.audience-sport{right:0}.audience-portrait figcaption{font-size:10px;gap:4px;left:5%;right:3%}.audience-portrait figcaption svg{width:1.3em;height:1.3em}}
-@media(prefers-reduced-motion:reduce){.audience-portrait{transition:none}.audience-portrait:hover{transform:rotate(-8deg)}}
+.audience-sport img{object-position:center 25%;background:#edf0ee}
+.audience-photo-shade{position:absolute;inset:0;background:linear-gradient(transparent 46%,#11192350 65%,#111923fa 100%)}
+.audience-portrait figcaption{position:absolute;z-index:1;bottom:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px 9px;color:white;font-size:clamp(12px,1.1vw,18px);font-weight:850;line-height:1.2;letter-spacing:-.025em}
+.audience-portrait figcaption svg{width:1.4em;height:1.4em;flex-shrink:0;color:var(--primary);stroke-width:1.7}
+.audience-portrait:hover{transform:translateY(calc(var(--portrait-offset) - 5px))}
+@media(max-width:1050px){.audience-inner{grid-template-columns:1fr;gap:40px;max-width:800px}.audience-copy h2{max-width:650px}.audience-visual{max-width:720px}.audience-portrait figcaption{font-size:clamp(12px,2vw,18px)}}
+@media(max-width:600px){.audience-visual{padding-block:26px}.audience-portraits{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns: min(68%,240px);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;gap:12px;padding:12px 4px 20px;scrollbar-color:#9fc820 #e3e7e1;scrollbar-width:thin}.audience-portrait{--portrait-offset:0px;aspect-ratio:.72;scroll-snap-align:start}.audience-portrait figcaption{font-size:14px}.audience-stripes{inset:0 15%}}
+@media(max-width:480px){.landing-audience{padding-block:52px}.audience-inner{gap:28px;padding-inline:20px}.audience-copy h2{font-size:36px}.audience-portrait{border-width:3px;border-radius:15px}}
+@media(prefers-reduced-motion:reduce){.audience-portrait{transition:none}.audience-portrait:hover{transform:translateY(var(--portrait-offset))}}
