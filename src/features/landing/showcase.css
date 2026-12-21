@@ -1,7 +1,7 @@
-.landing-examples{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#27302d 0%,#151b23 40%,#10141a 80%);color:#fff;padding:clamp(64px,7vw,120px) 0}
+.landing-examples{position:relative;isolation:isolate;overflow:hidden;--showcase-transition:clamp(100px,13vw,200px);background:linear-gradient(to bottom,#fff 0%,#f8f9f5 12%,#c9ceca 32%,#71797c 57%,#30383e 82%,#151b23 100%) top center/100% var(--showcase-transition) no-repeat,radial-gradient(ellipse at 50% 70%,#27302d 0%,#151b23 40%,#10141a 80%);color:#fff;padding:calc(var(--showcase-transition) + clamp(32px,4vw,64px)) 0 clamp(64px,7vw,120px)}
 .showcase-inner{position:relative;max-width:1728px;margin:auto;padding-inline:clamp(24px,5vw,86px)}
 .showcase-corner{position:absolute;background:var(--primary);width:clamp(70px,13vw,230px);height:clamp(160px,24vw,400px);transform:skewX(-33deg);z-index:-1;pointer-events:none}
-.showcase-corner-top{top:-12%;left:-7%}.showcase-corner-bottom{bottom:-21%;right:-6%;box-shadow:40px 0 70px #c5f82a33}
+.showcase-corner-top{top:calc(var(--showcase-transition) + 10px);left:-10%;height:clamp(110px,17vw,270px);opacity:.85}.showcase-corner-bottom{bottom:-21%;right:-6%;box-shadow:40px 0 70px #c5f82a33}
 .showcase-intro{text-align:center;max-width:1150px;margin:0 auto clamp(35px,5vw,78px)}
 .showcase-intro>p{font-size:clamp(11px,1.1vw,16px);letter-spacing:.23em;font-weight:850;color:var(--primary);margin-bottom:20px}
 .showcase-intro h2{font-size:clamp(35px,4.1vw,67px);line-height:1.13;font-weight:850;letter-spacing:-.055em}
