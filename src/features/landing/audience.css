@@ -1,0 +1,33 @@
+.landing-audience{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 75% 55%,#e8eee8 0%,#f8f9f5 45%,#fff 80%);padding:clamp(64px,8vw,130px) 0;color:var(--foreground)}
+.audience-inner{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:clamp(32px,5vw,85px);align-items:center;max-width:1728px;margin:auto;padding-inline:clamp(24px,5vw,86px)}
+.audience-copy{position:relative;z-index:2;min-width:0}
+.audience-eyebrow{display:flex;align-items:center;gap:14px;color:#51660d;font-size:clamp(11px,1vw,15px);letter-spacing:.23em;font-weight:850;margin-bottom:24px}
+.audience-eyebrow i{width:34px;height:3px;background:var(--primary);border-radius:8px;flex-shrink:0}
+.audience-copy h2{max-width:660px;font-size:clamp(36px,3.8vw,64px);line-height:1.09;letter-spacing:-.055em;font-weight:850}
+.audience-copy h2 span{background:linear-gradient(transparent 65%,var(--primary) 65%,var(--primary) 93%,transparent 93%);box-decoration-break:clone;padding-inline:.04em}
+.audience-lead{max-width:55ch;margin:26px 0 30px;font-size:clamp(16px,1.3vw,20px);line-height:1.65;color:var(--muted-foreground)}
+.audience-groups{display:grid;gap:20px;margin:0 0 34px;padding:0;list-style:none}
+.audience-groups li{display:flex;align-items:center;gap:15px}
+.audience-group-icon{display:grid;place-items:center;flex-shrink:0;width:clamp(45px,4.4vw,65px);aspect-ratio:1;border-radius:17px;background:#e6f9ac;color:#344503}
+.audience-group-icon svg{width:54%;height:54%;stroke-width:1.8}
+.audience-groups h3{font-size:clamp(17px,1.5vw,23px);font-weight:850;letter-spacing:-.025em}
+.audience-groups p{font-size:clamp(13px,1.1vw,16px);line-height:1.5;color:var(--muted-foreground);margin-top:3px}
+.audience-cta{min-height:58px;padding-inline:28px!important;font-size:clamp(15px,1.3vw,19px);box-shadow:0 12px 26px #a0cb2633}
+.audience-visual{position:relative;isolation:isolate;min-width:0;aspect-ratio:1.1;margin-inline:auto;width:100%}
+.audience-stripe{position:absolute;z-index:-1;top:-15%;bottom:-15%;left:44%;width:18%;background:linear-gradient(180deg,#e3ff8a,var(--primary) 65%,#aee91b);transform:skewX(-25deg);pointer-events:none}
+.audience-portrait{position:absolute;top:7%;width:37%;height:84%;border:5px solid white;border-radius:clamp(17px,2.4vw,35px);margin:0;overflow:hidden;background:#1a222b;box-shadow:0 18px 34px #16251829;transform:rotate(-8deg);transition:transform 300ms ease;isolation:isolate}
+.audience-fitness{left:1%;z-index:1;top:3%;height:83%}
+.audience-balance{left:32%;z-index:3;top:12%;height:87%}
+.audience-sport{right:0;z-index:2;top:8%;height:84%}
+.audience-photo{position:absolute;inset:0;overflow:hidden}
+.audience-photo img{object-fit:cover;transform:scale(1.05) rotate(8deg)}
+.audience-fitness img{object-position:55% center}
+.audience-balance img{object-position:53% center}
+.audience-sport img{object-fit:contain;object-position:50% 32%;background:#edf0ee;transform:scale(1.08) rotate(8deg)}
+.audience-photo-shade{position:absolute;inset:0;background:linear-gradient(transparent 45%,#11192350 62%,#111923f5 100%)}
+.audience-portrait figcaption{position:absolute;z-index:1;bottom:5%;left:6%;right:5%;display:flex;align-items:center;gap:9px;color:white;font-size:clamp(12px,1.35vw,22px);font-weight:850;line-height:1.15;letter-spacing:-.035em;transform:rotate(8deg)}
+.audience-portrait figcaption svg{width:1.55em;height:1.55em;flex-shrink:0;color:var(--primary);stroke-width:1.7}
+.audience-portrait:hover{transform:translateY(-5px) rotate(-8deg)}
+@media(max-width:1050px){.audience-inner{grid-template-columns:1fr;gap:50px;max-width:800px}.audience-copy h2{max-width:650px}.audience-visual{max-width:720px}.audience-portrait figcaption{font-size:clamp(12px,2.4vw,20px)}}
+@media(max-width:480px){.landing-audience{padding-block:52px}.audience-inner{gap:34px;padding-inline:20px}.audience-copy h2{font-size:36px}.audience-visual{aspect-ratio:1.05}.audience-portrait{border-width:3px;width:39%;border-radius:15px}.audience-fitness{left:1%}.audience-balance{left:31%}.audience-sport{right:0}.audience-portrait figcaption{font-size:10px;gap:4px;left:5%;right:3%}.audience-portrait figcaption svg{width:1.3em;height:1.3em}}
+@media(prefers-reduced-motion:reduce){.audience-portrait{transition:none}.audience-portrait:hover{transform:rotate(-8deg)}}
