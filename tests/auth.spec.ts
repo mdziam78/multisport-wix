@@ -50,27 +50,56 @@ test("Auth: serwer odrzuca błędne dane bez JavaScript", async ({ browser }) =>
   await context.close();
 });
 
-test("Auth: rzeczywisty Supabase odrzuca niepoprawne logowanie", async ({ page, request }) => {
-  const response = await request.post(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
-    data: { email: "ms-auth-nonexistent@example.invalid", password: "synthetic-invalid-password" },
-  });
-  expect(response.status()).toBe(400);
-  expect((await response.json()).error_code).toBe("invalid_credentials");
-  await page.goto("/logowanie?next=https://example.invalid");
-  await page.getByLabel("E-mail").fill("ms-auth-nonexistent@example.invalid");
-  await page.getByLabel("Hasło", { exact: true }).fill("synthetic-invalid-password");
-  await page.getByRole("button", { name: "Zaloguj się", exact: true }).click();
-  await expect(page.locator("main [data-slot=alert]")).toContainText("Nie udało się zalogować.");
-  await expect(page).toHaveURL(/localhost:3000\/logowanie/);
-  await page.goto("/app");
-  await expect(page).toHaveURL(/\/logowanie$/);
-});
-
 test("Auth: nieprawidłowe cookie nie daje dostępu do konta", async ({ context, page }) => {
   const project = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0];
   await context.addCookies([{ name: `sb-${project}-auth-token`, value: "invalid-session", domain: "localhost", path: "/" }]);
   await page.goto("/app");
   await expect(page).toHaveURL(/\/logowanie$/);
   await expect(page.getByRole("heading", { name: "Moje konto" })).toHaveCount(0);
+});
+
+for (const width of [360, 768, 1440]) {
+  for (const path of ["/rejestracja", "/odzyskaj-haslo", "/ustaw-haslo", "/auth/blad"]) {
+    test(`Auth: ${path} ${width}px, axe i brak overflow`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      expect(response?.headers()["cache-control"]).toContain("no-store");
+      expect(response?.headers()["x-robots-tag"]).toContain("noindex");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
+      if (path === "/ustaw-haslo") await expect(page.locator("form")).toHaveCount(0);
+    });
+  }
+}
+
+test("Auth: zamknięty callback i brak autoryzacji przez query/cookie", async ({ context, page }) => {
+  await context.addCookies([{ name: "ms-auth-flow", value: "recovery", domain: "localhost", path: "/" }]);
+  for (const path of ["/auth/confirm", "/auth/confirm?code=invalid", "/auth/confirm?code=invalid&next=https://example.invalid", "/auth/confirm?token_hash=invalid&type=recovery"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/auth\/blad$/);
+  }
+  await page.goto("/ustaw-haslo?type=recovery&authorized=true");
+  await expect(page.locator("form")).toHaveCount(0);
+});
+
+test("Auth: rejestracja waliduje hasło i potwierdzenie", async ({ page }) => {
+  await page.goto("/rejestracja");
+  await page.getByLabel("E-mail").fill("synthetic@example.invalid");
+  await page.getByLabel("Hasło", { exact: true }).fill("short");
+  await page.getByLabel("Powtórz hasło").fill("different");
+  await page.getByRole("button", { name: "Załóż konto", exact: true }).click();
+  await expect(page.getByText("Hasło musi mieć od 12 do 128 znaków.")).toBeVisible();
+  await expect(page.getByText("Hasła muszą być takie same.")).toBeVisible();
+});
+
+test("Auth: żądanie akcji z obcego Origin jest odrzucone", async ({ browser, request }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("http://localhost:3000/logowanie");
+  const fields = await page.locator("form input[type=hidden]").evaluateAll((nodes) => Object.fromEntries(nodes.map((node) => [(node as HTMLInputElement).name, (node as HTMLInputElement).value])));
+  const response = await request.post("http://localhost:3000/logowanie", { headers: { origin: "https://example.invalid" }, multipart: fields });
+  expect(response.status()).toBe(500);
+  expect(response.headers()["set-cookie"] ?? "").not.toContain("auth-token");
+  await context.close();
 });

@@ -1,0 +1,52 @@
+name: Auth UI regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/features/auth/**"
+      - "src/app/(auth)/**"
+      - "src/app/auth/**"
+      - "src/app/app/**"
+      - "src/lib/supabase/**"
+      - "src/proxy.ts"
+      - "next.config.ts"
+      - "tests/auth.spec.ts"
+      - "playwright.config.ts"
+      - "package-lock.json"
+      - ".github/workflows/auth-ui.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auth-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
+      AUTH_FLOW_SECRET: ci-only-not-a-deployed-secret-32-characters
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "22.19.0"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Test real Next.js routes without credentials or email delivery
+        shell: bash
+        run: |
+          mkdir -p .cloudflare
+          npm run start -- --hostname 127.0.0.1 --port 3000 > .cloudflare/auth-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://localhost:3000/logowanie > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/logowanie > /dev/null
+          npm run test:ui -- tests/auth.spec.ts

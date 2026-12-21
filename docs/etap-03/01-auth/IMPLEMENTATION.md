@@ -1,149 +1,74 @@
-# MS-03-01 — stan realizacji
+# MS-03-01 — realizacja Auth
 
-Data: 21.12.2026. Wykonawca: Codex.
-Karta: https://trello.com/c/j4PvuZWR.
-Gałąź: `ms-03-01-auth`, baza `63f78175328aa9554e28dcbe0ec448e70734f0ce`.
-Commit kodu i opisanych testów: `c4294be6346c3779239be7dec5f29330052c99b4`.
-Roboczy [PR #26](https://github.com/mdziam78/multisport-wix/pull/26).
-[CI kodu — PASS](https://github.com/mdziam78/multisport-wix/actions/runs/50860628051):
-npm ci, typecheck, lint, build:preview i dry-run. Deploy i weryfikacja zdalna
-zgodnie z istniejącym workflow nie wykonują się dla PR. Zapis tego wyniku
-stanowi kolejny commit wyłącznie dokumentacyjny.
+Data: 21.12.2026. Wykonawca: Codex. Gałąź: ms-03-01-auth.
+Karta: https://trello.com/c/j4PvuZWR. Roboczy PR: https://github.com/mdziam78/multisport-wix/pull/26.
 
-**Implementacja częściowa, zablokowana przed pełnym Auth. Nie do odbioru.**
-Nie utworzono ACCEPTANCE.md i nie wdrożono tej wersji na zdalne PREVIEW.
-Właściciel zatwierdził kontrakt v1.0 oraz realizację, nie odebrał aplikacji.
+**Kod tras zaimplementowany; pełne testy e-mail i sesji oraz zdalne wdrożenie niewykonane. Nie do odbioru.**
+Kontrakt v1.0 zatwierdzony przez właściciela. Brak ACCEPTANCE.md i kolejnego kontraktu.
 
-## Wykonane
+## Kod i bezpieczeństwo
 
-- Odczyt AGENTS.md, CLAUDE.md, Master Contract, kontraktu i odbiorów MS-01-02/03/04;
-  aktualny origin/main pobrany przed utworzeniem osobnej gałęzi.
-- Formularz `/logowanie`, prawdziwa akcja Supabase signInWithPassword,
-  walidacja klienta i serwera, bezpieczny polski błąd, loading i przełącznik widoczności hasła.
-- Dynamiczne `/app`: minimalne „Moje konto”, aktualny getUser i zweryfikowane
-  getClaims, wymóg potwierdzonego adresu, akcja wylogowania.
-  Pozytywne logowanie/wylogowanie czeka na konto testowe; nie deklarujemy ich odbioru.
-- Request-scoped klienci SSR, cookies HttpOnly/SameSite=Lax i Secure na PREVIEW.
-  Auth korzysta z akcji serwerowych; istniejący klient przeglądarkowy nie jest używany.
-  Auth jawnie włącza `useSession`; istniejące sondy publiczne domyślnie nie
-  odczytują cookies użytkownika, nie odświeżają jego sesji i nie zapisują cookies.
-  Proxy odświeża sesję, propaguje cookies do żądania i odpowiedzi, stosuje no-store,
-  Pragma i Expires także przy przekierowaniach. Nie zastępuje kontroli w stronie/akcji.
-- Matcher wyłącznie Auth i `/app`. Zero zmian `src/features/landing`,
-  `src/app/page.tsx`, globalnych stylów, komponentów współdzielonego UI i CTA landing.
-- ENERGY i istniejący znak marki odtworzony w osobnym układzie Auth,
-  bez edycji komponentu brandingu strony sprzedażowej.
-- Nie dodano tabel, migracji, profili ani danych biznesowych. Nie pobierano kluczy
-  secret/service_role, nie wyłączano potwierdzenia, nie zmieniano Access/DNS/planów.
+- /rejestracja: rzeczywiste signUp, walidacja klienta/serwera, potwierdzenie hasła, neutralna odpowiedź dla istniejącego konta. Sesja zwrócona bez wymaganego potwierdzenia jest wylogowywana.
+- /logowanie: signInWithPassword, polskie błędy, zweryfikowane getClaims i aktualny getUser. Potwierdzony użytkownik trafia do /app; aktywny reset do /ustaw-haslo.
+- /odzyskaj-haslo: resetPasswordForEmail i jednakowa odpowiedź niezależna od istnienia konta/dostępności wysyłki. Bez deklarowania dostarczenia przy błędzie.
+- /auth/confirm: oficjalny PKCE exchangeCodeForSession, wyłącznie parametr code. Bez next/returnTo/type/token_hash. Rodzaj operacji pochodzi z zabezpieczonego stanu serwera powiązanego ze skrótem dokładnego verifiera SDK. Weryfikacja rzeczywistej tożsamości przed stałym przekierowaniem.
+- /ustaw-haslo: formularz tylko z ważnym grantem związanym z aktualnym session_id i id użytkownika. Grant ważny 10 minut. updateUser, zamknięcie przepływu i globalne signOut, powrót do logowania. Błędy linku/kończenia sesji obsługuje /auth/blad.
+- /app: minimalne Moje konto, aktualna autoryzacja serwerowa, bez kreatora/dashboardu; wylogowanie przez Server Action, scope local.
+- ENERGY: istniejący znak i komponenty, polskie etykiety, autocomplete, focus, pokaż/ukryj hasło, loading i mobile. Hasło 12–128 znaków, wklejanie dozwolone; dodatkowo obowiązują walidacja i rate limits Auth.
+- Request-scoped @supabase/ssr, cookies HttpOnly/SameSite=Lax/Secure na PREVIEW. Proxy tylko Auth i /app, odświeżanie i propagacja cookies, no-store/Pragma/Expires. Autoryzacja w stronach i akcjach niezależna od proxy. Publiczne sondy nie czytają cookies użytkownika.
+- iron-session 9.1.1 chroni stan przepływu przez AUTH_FLOW_SECRET. Cookie zawiera typ, czas, identyfikatory/digest, nigdy hasła lub tokeny Supabase. Nie jest drugim źródłem tożsamości. Brak własnych tabel sesji/localStorage.
+- Stały Origin i cele redirectów. Referrer-Policy strict-origin zachowuje Origin do CSRF bez ujawniania ścieżki/query. Callback wyłączony z development request logging; automatyczne logowanie funkcji serwerowych wyłączone.
+- Sekret i dane kontrolowanego konta tylko w ignorowanych .env.local/.dev.vars. Sekret nie występuje w publicznych assets; wartość nie jest raportowana. .env.example zawiera puste zmienne.
+- iron-session wymaga Node >=22.13.0; LOCAL i istniejące CI używają 22.19.0. Pozostałe wersje zachowane. Dodano 4 pakiety wynikające z biblioteki, npm zgłosił 0 podatności.
+- Synchronizacja z origin/main b929f36 przez merge 754f212. Diff względem tego main dla src/features/landing, src/app/page.tsx i src/app/globals.css pusty. Wspólne zmiany wyłącznie dla konfiguracji Auth/testów/logów/transportu sekretu.
+- Brak migracji, profili, tabel biznesowych, uprawnień PRO, Access/DNS/SMTP/planów i produkcji. Nie pobierano kluczy service_role/secret Supabase.
 
-## Rzeczywista konfiguracja hostowanego Supabase
+## Zgody i blokada
 
-Odczyt panelu dedykowanego projektu `multisport-wix`: brak własnego SMTP,
-domyślne szablony, edycja szablonów wymaga własnego SMTP. Nie wysyłano
-wiadomości na przypadkowy adres i nie próbowano obchodzić ograniczeń.
-Domyślna poczta dopuszcza członków organizacji; potrzebny kontrolowany adres testowy.
-Panel ostrzega o przekroczeniu limitu organizacji i możliwych ograniczeniach
-od 01.01.2027. Decyzja o planie/pozostałych projektach należy do właściciela.
+Właściciel przekazał kontrolowany adres i zgodę na testy. Sprawdzono tylko agregat liczby kont dla tego adresu: 0. Nie odczytywano danych innych użytkowników. Adres i hasła nie trafiają do repozytorium lub raportu.
 
-Zapisane i ponownie odczytane ustawienia wyłącznie tego projektu:
+**Automatyczny przegląd uprawnień odrzucił trwały zapis AUTH_FLOW_SECRET w GitHub Actions Secrets**, uznając zgodę na testy za niewystarczającą dla tej zmiany konfiguracji bezpieczeństwa. Operacja nie została wykonana ani ponowiona inną drogą. Właściciel otrzymał osobne pytanie o zapis sekretu w mdziam78/multisport-wix i przekazanie do istniejącego Workera PREVIEW. Brak odpowiedzi blokuje scalenie/nowe wdrożenie. Lokalna konfiguracja nie zastępuje zgody na konfigurację zdalną.
 
-- Site URL: `https://multisport-wix-preview.mdziam.workers.dev`
-  (wcześniej `http://localhost:3000`).
-- Dokładnie dwa Redirect URLs: `http://localhost:3000/auth/confirm` oraz
-  `https://multisport-wix-preview.mdziam.workers.dev/auth/confirm`
-  (wcześniej lista pusta). Brak wildcardów.
-- Szablony, SMTP i ustawienia potwierdzania pozostawione bez zmian.
+Dedykowany Supabase multisport-wix, wspólny LOCAL/PREVIEW zgodnie z MS-01-03. Zastany brak własnego SMTP i edycji domyślnych szablonów. Domyślna poczta dopuszcza członków organizacji i ma limit 2 wiadomości/h; dostępność dla wskazanego adresu pozostaje do sprawdzenia. W tej kontynuacji nie wysyłano jeszcze wiadomości; pełny test planowany na PREVIEW bez powtórzenia wysyłki lokalnej.
 
-Planowany przepływ: oficjalny PKCE z domyślnymi wiadomościami i code exchange,
-bez mieszania z token_hash. Wymaga otwarcia linku w tym samym profilu przeglądarki
-i środowisku, w którym zaczęto rejestrację/reset. Stan rozpoczętego odzyskiwania
-i późniejsze uprawnienie do zmiany hasła muszą być zabezpieczone po stronie
-serwera i związane ze zweryfikowaną sesją. Sam query param lub niesygnowany
-marker cookie nie będą podstawą autoryzacji.
+Wcześniej zapisano i odczytano wyłącznie w tym projekcie:
+- Site URL https://multisport-wix-preview.mdziam.workers.dev (wcześniej http://localhost:3000).
+- Dokładnie dwa Redirect URLs: http://localhost:3000/auth/confirm oraz https://multisport-wix-preview.mdziam.workers.dev/auth/confirm (wcześniej lista pusta).
+- Bez wildcardów i zmian szablonów, SMTP, potwierdzania lub członkostwa organizacji.
 
-## Blokady i brakujące uzgodnienia
+Panel wcześniej zgłaszał przekroczenie limitu organizacji z możliwymi ograniczeniami od 01.01.2027. Nie zmieniano planu/innych projektów. PKCE wymaga linku w tym samym profilu i środowisku. Nie stosować administracyjnego generateLink ani zmiany email_confirmed_at zamiast poczty.
 
-W rozmowie zadano pytania, na które nie otrzymano jeszcze odpowiedzi:
-
-1. Kontrolowany adres do rejestracji, potwierdzenia i resetu; przy domyślnym SMTP
-   musi należeć do członka organizacji. Potrzebna również możliwość odczytu
-   wiadomości przez właściciela lub autoryzowany kanał testowy.
-2. Kontrakt §3 wymaga uzgodnienia wspólnych zmian przed edycją. Oczekuje zgoda
-   na techniczne zmiany `package.json`/lockfile, `.env.example`, konfiguracji
-   Playwright, workflow oraz skryptów przygotowania/weryfikacji PREVIEW.
-   Plan: przypięta biblioteka zabezpieczająca stan przepływu (`iron-session`),
-   osobny `AUTH_FLOW_SECRET` poza Git, testy bez sekretów w PR oraz zaufane testy
-   hostowanego Auth. Żaden z tych plików nie został na tym etapie zmieniony.
-
-Bez odpowiedzi nie kończyć resetu na podstawie niezabezpieczonego markera,
-nie udawać wysyłki, nie kupować SMTP ani nie wyłączać potwierdzenia e-maila.
-
-## Wyniki kontroli częściowej wersji
-
-Wyniki odnoszą się do powyższego zakresu, **nie do całego kontraktu**:
+## Faktycznie wykonane kontrole
 
 | Kontrola | Wynik |
 | --- | --- |
-| `npm ci` | exit 0, 708 pakietów, 0 podatności; ostrzeżenia istniejących peer dependencies ESLint; około 19 min |
-| `npm run typecheck` | exit 0 |
-| `npm run lint` | exit 0 |
-| `npm run build` | exit 0; `/app` i `/logowanie` dynamiczne |
-| `npm run build:preview` | exit 0, Next 16.5.3 / OpenNext 1.21.2 |
-| `npx wrangler deploy --dry-run` | exit 0, brak wdrożenia |
-| `npx playwright test tests/auth.spec.ts` | exit 0, **7 PASS**, Chromium, LOCAL |
-| Lokalny workerd na 8787 | `/logowanie` 200 i poprawny h1/noindex/no-store; `/app` 307 do `/logowanie`, no-store; `/` 200 |
+| npm install --save-exact iron-session@9.1.1 | exit 0, 4 pakiety, 0 podatności |
+| npm run typecheck | exit 0 |
+| npm run lint | exit 0 |
+| npm run build:preview, w tym npm run build | exit 0, wszystkie trasy Auth dynamiczne |
+| npx wrangler deploy --dry-run | exit 0, bez wdrożenia |
+| npx playwright test tests/auth.spec.ts | exit 0, 21 PASS, Chromium LOCAL |
+| Świeży lokalny workerd | pięć ekranów Auth 200, /app 307, błędny callback 303 do /auth/blad, no-store/noindex; brak formularza resetu bez grantu |
+| Publiczne assets | 0 wystąpień wartości AUTH_FLOW_SECRET |
 
-Playwright: trzy szerokości 360/768/1440, brak overflow, axe WCAG 2 A/AA i 2.1 AA
-bez wykrytych naruszeń, klawiatura i focus, przełączanie widoczności hasła,
-walidacja z wyłączonym JavaScript, dwa niezależne **anonimowe** konteksty,
-odrzucenie nieprawidłowego cookie, bezpieczny błąd logowania i brak zewnętrznego
-przekierowania dla podanego `next`. Rzeczywisty hostowany Auth odpowiedział
-HTTP 400 `invalid_credentials` na syntetyczne dane; brak mocków.
-To nie jest test izolacji dwóch zalogowanych użytkowników.
+Testy UI: 360/768/1440, axe WCAG A/AA i 2.1 AA, brak overflow, klawiatura, show/hide password, walidacja serwera bez JS, odrzucenie błędnego cookie/query jako dowodu resetu, zamknięty callback i obcy Origin. Bez pozytywnych sesji lub dostawy e-mail. Wcześniejszy hostowany test potwierdził 400 invalid_credentials (kod c4294be, CI https://github.com/mdziam78/multisport-wix/actions/runs/50860628051); nie zastępuje pełnego Auth.
 
-Pierwsze próby testu natywnego formularza wykryły, że `Referrer-Policy: no-referrer`
-usuwa Origin potrzebny do CSRF Next. Zastosowano `strict-origin`, który zachowuje
-Origin i nie ujawnia ścieżki/query w refererze; bez zmian kontroli CSRF.
-Poprawiono także selektor alertu, który wcześniej obejmował announcer Next.
-Nie uznano nieudanych przebiegów za sukces. Pierwsze `npm ci` z sandboxa
-odmówiło zapisu standardowego cache; powtórzenie z autoryzowanym dostępem przeszło.
+Pierwszy rozszerzony przebieg: 19 PASS/1 FAIL (ERR_CONNECTION_RESET podczas restartu po edycji configu). Po ustabilizowaniu 21/21 PASS, bez osłabiania zabezpieczeń. Offline aktualizacja lockfile: ENOTCACHED dla opcjonalnego pakietu platformowego; nie uznano jej za npm ci. Zgodność finalnego lockfile sprawdza istniejące CI przez rzeczywiste npm ci. OpenNext ostrzega o Windows i eksperymentalnym Node Proxy; lokalny workerd działa w opisanym zakresie. Nie uruchamiać watchera podczas przebudowy .open-next.
 
-OpenNext ostrzega o Windows i eksperymentalnej obsłudze Node middleware.
-Pakowanie i opisany odczyt w rzeczywistym lokalnym workerd działają;
-odświeżanie zalogowanej sesji i zdalne PREVIEW nadal wymagają testów.
-Uruchomiony watcher lokalnego Wranglera podczas kolejnego builda widział
-przejściowo brakujące pliki `.open-next`. Nie jest to pozytywny test;
-runtime należy uruchamiać po zakończeniu builda, bez równoległego nadpisywania
-jego artefaktów. Procesy testowe są zatrzymywane po weryfikacji.
+## Testy realnego konta — przygotowane, niewykonane
 
-Niewykonane: rejestracja, potwierdzenie, poprawne logowanie, reset i nowe hasło,
-zużyte/błędne/wygasłe linki, odświeżenie/wygasanie zalogowanej sesji,
-wylogowanie i ponowne wejście, dwa zalogowane konteksty, pełne testy UI wszystkich
-tras oraz hostowane przepływy za Access. Powiązanie SHA z nowym zdalnym wdrożeniem
-nie istnieje, ponieważ nie wykonano deploya tej częściowej wersji.
+Osobne tests/auth-live.spec.ts i playwright.auth-live.config.ts, wyłączone z domyślnych testów PR. Kontrolowane konto, rzeczywiste UI i wiadomości Supabase, bez mocków. Trace/screenshot/video wyłączone, hasła nie są używane w logowanych locator.fill. Test oczekuje rzeczywistych linków w ignorowanych .cloudflare/auth-signup-link.txt i .cloudflare/auth-recovery-link.txt, waliduje host/typ/cel i usuwa plik po odczycie. Nie zastępuje linku tokenem administracyjnym.
 
-## Powtórzenie i wycofanie
+PREVIEW: AUTH_TEST_BASE_URL wskazuje chroniony URL. Access: istniejące dedykowane poświadczenie w zaufanym środowisku albo AUTH_TEST_MANUAL_ACCESS=1 i --headed z normalnym zalogowaniem właściciela. Drugi kontekst otrzymuje wyłącznie zgodę Access, nigdy sesję aplikacji. Nagłówki Access dodawane tylko do właściwego origin, nie do Supabase.
 
-LOCAL: istniejące `.env.local`, `npm ci`, `npm run dev`, drugi terminal:
-`npx playwright test tests/auth.spec.ts`. Test negatywny łączy się z dedykowanym
-Auth i zużywa limit prób; nie wykonuje rejestracji ani wysyłki.
-Artefakty Playwright pozostają w ignorowanym `test-results/`.
+Do wykonania po blokadzie: prawdziwa rejestracja/potwierdzenie, poprawne/błędne logowanie, dwa konteksty, URL/reload, wylogowanie, reset/nowe hasło/ponowne użycie linku i utrata cookies. Naturalne wygaśnięcie/odświeżenie wymaga rzeczywistego upływu ważności; niewykonane, bez modyfikacji exp lub wyłączania weryfikacji. Nie ma zdalnej weryfikacji SHA za Access ani odbioru właściciela.
 
-Wycofanie kodu: odwrócić własny commit przez PR; nie usuwać cudzych zmian.
-Ustawienia Supabase można odtworzyć do wartości „wcześniej” wymienionych powyżej.
-Nie usuwać kont i nie resetować bazy. Nie ma wdrożenia tej wersji do wycofania.
+## CI i odtworzenie
 
-## Źródła sprawdzone 21.12.2026
+PR PREVIEW używa fixture bez sekretów/deploya. Nowy workflow Auth UI testuje zbudowaną aplikację Next.js bez kont/połączeń Auth; testy z poświadczeniami osobno. Landing workflow zachowany. verify-preview rozszerzony o Auth, no-store, anonimowe /app, zamknięty callback i Access. Zaufany deploy wymaga zatwierdzonego AUTH_FLOW_SECRET w GitHub Secrets; prepare-preview bez niego przerywa, zamiast publikować niezabezpieczony przepływ.
 
-- [Supabase changelog](https://supabase.com/changelog.md)
-- [Oficjalny SSR i cookies](https://supabase.com/docs/guides/auth/server-side/creating-a-client)
-- [Hasła](https://supabase.com/docs/guides/auth/passwords) i [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
-- [SMTP](https://supabase.com/docs/guides/auth/auth-smtp) i [limity](https://supabase.com/docs/guides/auth/rate-limits)
-- [Next Proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy) i [bezpieczeństwo danych](https://nextjs.org/docs/app/guides/data-security)
-- [Cloudflare OpenNext](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/)
-- [Playwright Auth](https://playwright.dev/docs/auth)
-- [iron-session](https://github.com/vvo/iron-session) — rozważana biblioteka, jeszcze niezainstalowana.
+LOCAL: npm ci, .env.local dedykowanego projektu i losowy serwerowy AUTH_FLOW_SECRET (32+ znaki), npm run dev; osobno npx playwright test tests/auth.spec.ts. Pełny test: npx playwright test -c playwright.auth-live.config.ts, po świadomej konfiguracji konta/odbioru poczty i dostępu do celu.
 
-Zastosowano skille Supabase, Workers best practices i Wrangler. W dostępnym
-katalogu nie znaleziono osobnych skilli developerskich Next.js/Playwright;
-API zweryfikowano w oficjalnej dokumentacji i zainstalowanych pakietach.
+Rollback przez revert własnych commitów w PR, bez niszczenia kont/bazy i cudzych zmian. Poprzednie Site URL/redirecty podano wyżej. Rotacja AUTH_FLOW_SECRET unieważnia rozpoczęte przepływy, nie hasła; przyszła produkcja wymaga innej wartości i osobnej bazy. Nie ma nowego zdalnego wdrożenia do wycofania.
+
+Źródła: [SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow), [hasła](https://supabase.com/docs/guides/auth/passwords), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [Next bezpieczeństwo](https://nextjs.org/docs/app/guides/data-security), [OpenNext](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/), [Playwright](https://playwright.dev/docs/auth), [iron-session](https://github.com/vvo/iron-session). Skille: Supabase, Workers best practices, Wrangler; osobnych skilli developerskich Next/Playwright nie było w katalogu, API sprawdzono w dokumentacji i pakietach.

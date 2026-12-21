@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { actionOrigin } from "./origin";
 import { getIdentity } from "./identity";
+import { getFlow } from "./flow";
 import { validateAuth, type AuthState } from "./validation";
 
 export async function login(_previous: AuthState, data: FormData): Promise<AuthState> {
@@ -17,6 +18,7 @@ export async function login(_previous: AuthState, data: FormData): Promise<AuthS
     await supabase.auth.signOut({ scope: "local" });
     return { message: "Nie udało się potwierdzić sesji. Spróbuj ponownie." };
   }
+  (await getFlow()).destroy();
   redirect("/app");
 }
 
@@ -27,5 +29,6 @@ export async function logout(): Promise<void> {
   await supabase.auth.getClaims();
   const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) redirect("/app?blad=wylogowanie");
+  (await getFlow()).destroy();
   redirect("/logowanie");
 }
