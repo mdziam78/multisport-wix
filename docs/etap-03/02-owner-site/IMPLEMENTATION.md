@@ -1,108 +1,90 @@
-# MS-03-02 — realizacja modelu właściciel–strona
+# MS-03-02 — model właściciel–strona: realizacja i testy
 
-Status: W REALIZACJI, 22.12.2026. Nie jest to odbiór.
-Właściciel zatwierdził kontrakt v1.0 i pełną realizację w rozmowie.
+Data: 22.12.2026. Wykonawca: Codex. Status: wdrożone PREVIEW; końcowy test kont hosta oczekuje lokalnego logowania właściciela. Brak odbioru.
+Kontrakt v1.0 zatwierdzony przez właściciela w rozmowie. Odebrane zależności: MS-03-01, MS-01-02/03.
 Karta: https://trello.com/c/f3Wdg9Xp. Gałąź: `ms-03-02-owner-site`.
-Odebrane zależności: MS-03-01, MS-01-02 i MS-01-03.
+[PR #29](https://github.com/mdziam78/multisport-wix/pull/29) scalony jako `6b5de72e5962907eb4f9d7c04e48036d2b82d100` po czterech zielonych kontrolach HEAD `7aa753e479295f162cd2fddc1de11d1ab454e4b4`.
+[Deploy i verify — SUCCESS](https://github.com/mdziam78/multisport-wix/actions/runs/51014606169).
+PREVIEW: https://multisport-wix-preview.mdziam.workers.dev. Brak nowego UI; istniejące /app i Auth zachowane.
 
-## Stan zastany i zakres
+## Wynik implementacji
 
-Dedykowany Supabase `multisport-wix`, PostgreSQL 17.12, ACTIVE_HEALTHY.
-Przed zmianami brak tabel produktu i historii migracji. Advisors: zastane
-ostrzeżenie o wyłączonym Leaked Password Protection; nie zmieniano Auth/planów.
-Brak Dockera lokalnie na Windows. Odtworzenie od zera wykonuje izolowany
-Supabase CLI 3.1.0 w CI (bez sekretów projektu hostowanego).
+Jedna strona na właściciela Supabase Auth, prywatny draft z rewizją, niezmienne snapshoty i wskaźnik aktualnej publikacji. Operacje create/get/save/publish/restore/withdraw/history/current_publication są rzeczywistymi RPC na PostgreSQL. Publikacja to snapshot danych, nie strona WWW z rendererem lub adresem.
 
-Kod aplikacji Next.js, Auth i landing pozostają w istniejącym repozytorium.
-Nie dodaje się UI, debug API, rendererów, kreatora ani funkcji następnego etapu.
-
-## Model i uprawnienia — przygotowane
-
-| Obiekt | Rola |
+| Obiekt | Niezmiennik / dostęp |
 | --- | --- |
-| site_data.sites | właściciel UNIQUE z FK auth.users, wskaźnik do snapshotu tej samej strony |
-| site_data.site_drafts | jeden prywatny dokument v1, rewizja, limit JSONB 256 KiB |
-| site_data.site_publications | niezmienne snapshoty, unikalny numer i źródłowa rewizja |
-| public.site_* | wąskie fasady SECURITY INVOKER, bez surowych tabel i owner_id jako argumentu |
-| ms_site_owner | NOLOGIN/NOBYPASSRLS, nie właściciel tabel; ograniczony zakres mutacji |
-| ms_site_reader | NOLOGIN/NOBYPASSRLS; tylko aktualny publiczny snapshot i bez owner_id |
+| site_data.sites | owner_id UNIQUE i FK auth.users; własność niezmienna; wskaźnik tylko do publikacji tej samej strony |
+| site_data.site_drafts | jeden draft; format 1, obiekt JSONB, dodatnia rewizja, limit JSONB 256 KiB |
+| site_data.site_publications | pełne niezmienne snapshoty, unikalny numer i źródłowa rewizja; pusty obiekt niedozwolony |
+| public.site_* | SECURITY INVOKER, jawne RPC, bez bezpośrednich tabel i argumentu owner_id |
+| ms_site_owner | NOLOGIN/NOSUPERUSER/NOBYPASSRLS, nie właściciel tabel; własność egzekwowana RLS |
+| ms_site_reader | NOLOGIN/NOSUPERUSER/NOBYPASSRLS; tylko aktualna jawna projekcja bez owner_id/draftu/historii |
+| site_data.current_owner_identity | prywatny widok security_invoker/security_barrier; bieżące potwierdzenie i brak anonimowego konta |
 
-Wszystkie tabele produktu ENABLE/FORCE RLS, bez bezpośrednich grantów dla
-anon/authenticated. Wewnętrzne SECURITY DEFINER należą do ograniczonych ról,
-nie do administratora/właściciela tabel; stały pusty search_path. Brak globalnej
-zmiany domyślnych uprawnień innych obiektów. Brak Realtime.
+Trzy tabele ENABLE/FORCE RLS, właściciel postgres. Klient anon/authenticated bez surowego DML/SELECT do tabel. Wewnętrzni właściciele funkcji są ograniczonymi rolami, bez CREATE i bez członkostwa klienta; funkcje mają pusty search_path. Brak Realtime, profili, firm, tabel sesji i service_role w aplikacji.
 
-auth.users ma zastane RLS. Dla wewnętrznej roli dodano w migracji wyłącznie
-ograniczoną politykę SELECT aktualnego auth.uid() oraz kolumny id,
-email_confirmed_at i is_anonymous, aby sprawdzać bieżące uprawnienie właściciela.
-Nie odczytuje e-maili i nie daje nowych uprawnień anon/authenticated. Nie zmienia
-istniejących kont, potwierdzania ani konfiguracji Auth. Migracja modelu została
-zastosowana na hoście jako 20261222084019_owner_site_model. Odczyt kwalifikacji przechodzi przez prywatny
-widok security_invoker/security_barrier, który zachowuje RLS i ograniczenia
-kolumn, a nie wymaga przyznania roli USAGE do zarządzanego schematu auth.
-Użytkownik migracji nie ma USAGE WITH GRANT OPTION do auth; pierwotny GRANT
-nie nadawał tego prawa. Nie przejmowano własności auth ani roli administratora.
+Auth users ma zastane RLS. Wąska polityka SELECT wyłącznie bieżącego auth.uid() i kolumn id/email_confirmed_at/is_anonymous jest przyznana wewnętrznej roli, nie anon/authenticated. Widok invoker zachowuje RLS i prawa kolumn. Nie kopiuje e-maili do modelu, nie zmienia kont i nie wymaga USAGE do zarządzanego schematu auth. Nie przejmowano własności tego schematu. Standardowe auth.uid() ma zastane PUBLIC EXECUTE; uprawnień pomocniczych Auth nie poszerzano.
 
-Zapis/publikacja/przywrócenie/wycofanie blokują najpierw rekord sites. Snapshoty
-chronią granty, RLS i trigger niezmienności; kompozytowy FK chroni wskaźnik.
-Przywrócenie tworzy nową rewizję draftu; dopiero oddzielne publish zmienia
-publiczny odczyt. Ponowienie tej samej rewizji nie duplikuje snapshotu.
+Mutacje blokują sites, następnie draft. Zapis wymaga oczekiwanej rewizji, publikacja kopiuje dokładnie bieżący dokument i atomowo ustawia wskaźnik. Ponowienie tej samej rewizji zwraca ten sam snapshot. Przywrócenie zmienia tylko draft jako nową rewizję; osobna publikacja upublicznia tę kopię. Wycofanie sprawdza oczekiwany wskaźnik. Snapshoty chronią granty, RLS i trigger; złożony FK chroni powiązanie ze stroną. Konflikty nie nadpisują po cichu nowszych danych.
 
-## Testy — status początkowy
+Moduł `src/features/sites` jest server-only, weryfikuje tożsamość według MS-03-01, Origin dla mutacji, UUID/rewizje/JSON i mapuje błędy na bezpieczne polskie kategorie. Publiczny odczyt tworzy osobny klient anon bez cookies/sesji; oba zakresy no-store. Istniejący klient SSR otrzymał wyłącznie parametr typu generycznego. Brak zmian komponentów/stylów/układu landing oraz nowego dashboardu, debug API, kreatora i silnika.
 
-Przygotowano testy rzeczywistego Auth/e-mail/API na izolowanym stacku oraz
-uzupełniające SQL/pgTAP (jawnie role/claims, nie zastępują sesji Auth).
-Matryca A/B/anon, raw REST/RPC, walidacja, historia, konflikty i atomowość.
-Izolowane CI [51012724438](https://github.com/mdziam78/multisport-wix/actions/runs/51012724438)
-dla bbe377f: SUCCESS — 9 grup API z rzeczywistym Auth/e-mail/PKCE, 26 pgTAP
-i 3 walidacji. Osobny wcześniejszy pozytywny przebieg 51012539599. Host:
-3 tabele ENABLE/FORCE RLS, właściciel tabel postgres, obie role NOLOGIN/
-NOSUPERUSER/NOBYPASSRLS, brak USAGE auth, surowego SELECT authenticated oraz
-anon EXECUTE tworzenia. Publiczne RPC hosta dla nieistniejącej strony zwraca
-null bez błędu. Nie jest to zastępstwo testu dwóch rzeczywistych sesji hosta.
-Właściciel przekazał dwa kontrolowane adresy, bez haseł/tokenów. Wartości poza
-repozytorium i raportem. Hostowane testy jeszcze niewykonane.
+## Migracje i stan hosta
 
-LOCAL: typecheck/lint exit 0; 3 testy walidacji Node PASS. Next/OpenNext build
-exit 0 po użyciu katalogu TEMP w .cloudflare (pierwszy przebieg odrzucił URI
-systemowego katalogu sandboxu Windows — ERR_UNSUPPORTED_DIR_IMPORT).
-Dry-run zapakował Workera, exit 0, ale domyślny zapis logu CLI poza workspace
-odmówiony; wynik odnotowany, wymagane końcowe CI. Pierwszą lokalną regresję
-Playwright przerwano po błędach połączenia: serwer i przeglądarka były uruchomione
-w różnych kontekstach sieciowych narzędzia. Serwer uruchomiony ponownie we
-właściwym kontekście odpowiada HTTP 200; ponowna regresja 29/29 PASS
-(21 Auth i 8 landing). Ponowny dry-run z WRANGLER_LOG_PATH we workspace:
-exit 0, bez błędu zapisu logu.
+Dedykowany `multisport-wix`, PostgreSQL 17.12, ACTIVE_HEALTHY. Przed zmianami ponownie potwierdzono brak tabel produktu i pustą historię. Izolowane migracje i testy przeszły przed zastosowaniem na hostowanym LOCAL/PREVIEW.
 
-Dotychczasowe izolowane CI nie stanowią PASS: starsza sekcja inbucket odrzucona
-przez CLI v3 (poprawiona na local_smtp), następnie wymaganie SET ROLE przy
-ALTER OWNER w PostgreSQL 17 (ograniczone do transferu i wyłączane po nim).
-Dwie rzeczywiste lokalne tożsamości przeszły e-mail/PKCE, ale RPC site_get
-zwróciło 42501 — permission denied for schema auth. Przyczynę potwierdził odczyt
-grantów: brak delegowalnego USAGE do auth. Zastosowano opisany widok invoker
-według reguł PostgreSQL CREATE VIEW, bez wyłączania RLS lub eskalacji do admina.
+| Wersja historii PREVIEW i plik | Wynik |
+| --- | --- |
+| 20261222084019_owner_site_model.sql | zastosowana przez MCP; model, RLS i ograniczone RPC |
+| 20261222084422_owner_site_active_publication_index.sql | zastosowana przez MCP; indeks pełnego złożonego FK |
 
-## Konfiguracja, kolejność i rollback
+Pliki wygenerowano przez CLI migration new, a następnie dopasowano ich nazwy do rzeczywistych wersji historii MCP. Nie zmieniano treści już zastosowanej migracji ani wpisów historii w bazie. Pierwotne lokalne wersje: 20261222075953 i 20261222084152. Świeże CI odtwarza obie migracje z Git.
 
-`supabase/config.toml` dotyczy tylko izolowanego lokalnego/CI stosu z Mailpit,
-włączonym potwierdzaniem e-maili i zastanymi limitami. Nie linkuje hosta ani nie
-wykonuje jego resetu. Migracja wygenerowana przez `supabase migration new`:
-`20261222075953_owner_site_model.sql`, po zastosowaniu przez MCP dopasowana do
-faktycznej wersji historii 20261222084019 (ta sama treść SQL, bez zmiany historii
-w bazie). Zastosowanie nastąpiło po pozytywnych izolowanych testach i ponownym
-odczycie pustego schematu/historii. Advisors po migracji: zastane ostrzeżenie
-Auth i nowy informacyjny brak indeksu pełnego złożonego FK. Przygotowano osobną
-addytywną migrację indeksu; bez edycji zastosowanej migracji lub usuwania danych.
-Izolowane CI całego łańcucha d1d5a54: [51013570462 SUCCESS](https://github.com/mdziam78/multisport-wix/actions/runs/51013570462).
-Indeks zastosowany jako 20261222084422_owner_site_active_publication_index,
-lokalny plik ponownie zgodny z historią hosta. Brak ostrzeżeń o niepokrytym FK.
-Pozostają zastane ostrzeżenie Auth i informacja „unused index” dla nowego indeksu
-na jeszcze niewypełnionej tabeli — nie jest to dowód błędu; nie usuwać indeksu
-przed uzyskaniem reprezentatywnego ruchu i ponowną oceną.
-Następnie zgodny kod → PREVIEW → runtime i testy API.
+Host potwierdził: 3 FORCE RLS, rolom brak LOGIN/SUPERUSER/BYPASSRLS, brak USAGE auth, surowego SELECT authenticated i anon EXECUTE tworzenia. Zwykły anonimowy odczyt RPC dla brakującej strony zwraca null. Nie jest to zastępstwo testu dwóch tożsamości.
 
-Rollback: poprzedni Auth nie odczytuje nowych tabel, zatem pozostaje zgodny
-z addytywnym schematem. Przy błędzie zatrzymać wdrożenie; poprawka do przodu
-lub odebranie nowym RPC EXECUTE, z zachowaniem danych. Brak DROP tabel,
-resetu hosta, kasowania kont lub destrukcyjnego rollbacku bez decyzji właściciela.
-Brak service_role/secret Supabase w runtime/CI projektu i brak nowych sekretów.
+Advisors security/performance/health zakończone. Zastane ostrzeżenie Leaked Password Protection Disabled pozostawione bez zmiany Auth/planów. Informacyjny brak pokrycia FK usunięty drugą migracją. Nowy indeks na świeżej tabeli ma informację „unused index”; nie usuwać go bez reprezentatywnego ruchu i ponownej oceny. Nie wprowadzono nowego ostrzeżenia bezpieczeństwa.
+
+## Wykonane testy
+
+| Kontrola | Środowisko i rzeczywisty wynik |
+| --- | --- |
+| npm ci | CI: exit 0 |
+| npm run typecheck / lint | LOCAL i CI: exit 0 |
+| npm run build / build:preview | LOCAL Next/OpenNext: exit 0; CI: SUCCESS |
+| npx wrangler deploy --dry-run | LOCAL: exit 0 z logiem w repo; CI: SUCCESS |
+| node --experimental-strip-types --test tests/sites-validation.test.mjs | 3 PASS, lokalnie i CI |
+| Playwright Auth + landing | LOCAL: 29/29 PASS — 21 Auth, 8 landing |
+| tests/sites-ci.mjs | izolowany Supabase: 9 grup API PASS; rzeczywiste Auth, poczta Mailpit i PKCE dla dwóch różnych potwierdzonych tożsamości |
+| supabase test db tests/sites.database.sql | izolowana baza: 26 pgTAP PASS; jawne uzupełniające role/claims, nie zastępują testów Auth |
+| Host: schema/role/granty i anon RPC | pozytywne odczyty opisane wyżej |
+| Host: test dwóch normalnie zalogowanych kont | oczekuje wpisania danych przez właściciela w lokalnym maskowanym oknie; brak deklaracji PASS |
+| Deploy/verify main | SUCCESS, zgodny SHA, Access/noindex, trasy Auth, Supabase Data API i nowe RPC |
+
+Finalne CI HEAD 7aa753e:
+[PREVIEW](https://github.com/mdziam78/multisport-wix/actions/runs/51013994055),
+[Auth UI](https://github.com/mdziam78/multisport-wix/actions/runs/51013994108),
+[Landing UI](https://github.com/mdziam78/multisport-wix/actions/runs/51013994335),
+[Sites data/RLS](https://github.com/mdziam78/multisport-wix/actions/runs/51013993989) — wszystkie SUCCESS.
+Wcześniejsze pozytywne odtworzenia modelu: 51012724438 i 51013570462.
+
+Dziewięć grup API obejmuje: dwie zweryfikowane tożsamości; współbieżne utworzenie jednej strony; A/B/anon bez zmiany cudzych danych; odmowę surowego REST, DML i prywatnego schematu; błędne wersje/typy/rozmiar i pustą publikację; idempotentne równoległe publish i dokładną publiczną projekcję; niezależność draftu, stare rewizje, restore, paginowaną niezmienną historię i odrzucenie starego publicznego ID; save/save, publish/save i publish/withdraw; wycofanie z zachowaniem historii i stanu B.
+
+pgTAP sprawdza dodatkowo faktyczne RLS/FORCE, ograniczenia ról i grantów, widok invoker/barrier, niezmienność właściciela i snapshotu, złożony FK, nieprzefiltrowane odczyty jako ograniczona rola oraz rollback po rzeczywistym błędzie triggera. Błąd nie zostawia osieroconego snapshotu. Framework asercji działa poza rolą produktu, zamiast przyznawania tej roli dostępu do pgTAP. Cały test SQL jest cofany, tylko na izolowanej bazie.
+
+## Odtworzenie i bezpieczny test hosta
+
+CLI 3.1.0 przypięty w workflow; `supabase/config.toml` to wyłącznie izolowany lokalny/CI stack PostgreSQL 17 + Mailpit. Potwierdzanie e-maili włączone, limity nieobchodzone. Brak Dockera lokalnie na Windows; rzeczywiste odtworzenie od zera wykonuje CI bez sekretów hosta. `npm run test:sites:local` pobiera w pamięci wyłącznie publiczny klucz lokalnego stacku. Nie wyświetla statusu z kluczami i nie używa service_role do testów.
+
+Właściciel przekazał dwa kontrolowane adresy. Odczytano tylko agregat 2 kont/2 potwierdzone. Adresy/hasła/tokeny poza repo i raportem. `npm run test:sites:preview` uruchamia się w lokalnym interaktywnym terminalu; wpisanie TEST i danych kont jest świadome. Hasła maskowane, tylko w pamięci procesu, normalny signInWithPassword do dedykowanego Supabase. Nie kopiuje się sesji z Chrome i nie używa administracyjnych tokenów. Test nie nadpisuje nieoznaczonego, niepustego draftu; używa jawnych dokumentów _test MS-03-02 i kończy wycofaniem. Zachowuje syntetyczną historię, nie kasuje kont lub tabel. Wynik `.cloudflare/sites-preview-result.json` jest ignorowany przez Git i zawiera tylko bezpieczne podsumowanie bez danych odpowiedzi.
+
+## Przebiegi nieudane i korekty
+
+Początkowe CI nie są PASS: stara sekcja inbucket odrzucona przez CLI v3 (poprawiona na local_smtp); PostgreSQL 17 wymaga SET do transferu własności funkcji (wyłącznie czas migracji, potem SET false); użytkownik migracji nie może delegować USAGE auth (potwierdzono metadanymi, zastosowano widok security_invoker zgodnie z PostgreSQL CREATE VIEW). Nie wyłączono RLS i nie zamieniono wykonawcy na administratora. Testy pgTAP początkowo wywoływały framework pod rolą bez jego uprawnień — odseparowano asercje od odczytów i wykonania produktu.
+
+LOCAL pierwszy OpenNext odrzucił URI katalogu TEMP sandboxu Windows — ERR_UNSUPPORTED_DIR_IMPORT. Build przeszedł z TEMP/TMP wewnątrz .cloudflare. Pierwszy dry-run pakował poprawnie, ale zapis logu poza workspace odmówiony; ponowny z WRANGLER_LOG_PATH we workspace exit 0 bez tego błędu. Pierwszą regresję przerwano po błędach połączenia, ponieważ serwer i przeglądarka były w różnych kontekstach sieciowych narzędzia. Poprawnie uruchomiony własny serwer dał HTTP 200 i 29/29 PASS. Własne procesy testowe zakończono. Native ESM narzędzia hostowanego wymagał domyślnego importu CommonJS @next/env; poprawione przed testem kont.
+
+## Rollback i odbiór
+
+Kolejność zrealizowana: testy izolowane → migracje dedykowanego PREVIEW → zgodny kod → runtime. Poprzedni Auth nie odczytuje nowych tabel i pozostaje zgodny z addytywnym schematem. Rollback: zatrzymać niezgodne wdrożenie, przywrócić zgodny kod, korekta do przodu lub odebranie nowym RPC EXECUTE z zachowaniem danych. Brak DROP/resetu hosta, kasowania kont lub destrukcyjnego rollbacku bez decyzji właściciela.
+
+Nie modyfikowano landing, Access, DNS, SMTP, potwierdzania Auth, planów ani produkcji. Brak nowych zasobów płatnych i przekazywania sekretów. Brak ACCEPTANCE.md i kolejnego kontraktu. Po hostowanym teście przedstawić komplet rzeczywistych dowodów do technicznego odbioru właściciela.
