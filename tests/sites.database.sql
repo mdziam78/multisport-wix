@@ -1,6 +1,8 @@
 -- Supplemental role/claims tests, ONLY on the disposable CLI database.
 -- Real confirmed identities and API isolation are tested before this file.
 begin;
+-- Local fixture capability for SET ROLE tests only, rolled back at the end.
+grant ms_site_owner to current_user with set true;
 create extension if not exists pgtap with schema extensions;
 select extensions.plan(23);
 select extensions.is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace

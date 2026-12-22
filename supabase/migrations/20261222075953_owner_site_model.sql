@@ -245,21 +245,6 @@ language sql stable security definer set search_path = '' as $$
   where s.id = p_site_id
 $$;
 
--- Capability owners are never table owners and never members of API roles.
--- Temporary CREATE is needed solely to transfer function ownership, then revoked.
--- PG17 role creators retain ADMIN but do not automatically receive SET.
-grant ms_site_owner, ms_site_reader to current_user with set true;
-grant create on schema site_data to ms_site_owner, ms_site_reader;
-alter function site_data.create_site() owner to ms_site_owner;
-alter function site_data.get_site() owner to ms_site_owner;
-alter function site_data.save_draft(uuid,bigint,integer,jsonb) owner to ms_site_owner;
-alter function site_data.publish(uuid,bigint) owner to ms_site_owner;
-alter function site_data.restore(uuid,uuid,bigint) owner to ms_site_owner;
-alter function site_data.withdraw(uuid,uuid) owner to ms_site_owner;
-alter function site_data.history(uuid,bigint,integer) owner to ms_site_owner;
-alter function site_data.current_publication(uuid) owner to ms_site_reader;
-revoke create on schema site_data from ms_site_owner, ms_site_reader;
-grant ms_site_owner, ms_site_reader to current_user with set false;
 revoke all on all functions in schema site_data from public, anon, authenticated, service_role;
 grant execute on function site_data.owner_uid(),site_data.require_owner(),site_data.guard_identity(),site_data.guard_publication()
   to ms_site_owner;
@@ -294,4 +279,19 @@ grant execute on function public.site_create(),public.site_get(),public.site_sav
   public.site_publish(uuid,bigint),public.site_restore(uuid,uuid,bigint),public.site_withdraw(uuid,uuid),
   public.site_history(uuid,bigint,integer) to authenticated;
 grant execute on function public.site_current_publication(uuid) to anon,authenticated;
+-- Capability owners are never table owners and never members of API roles.
+-- Temporary CREATE is needed solely to transfer function ownership, then revoked.
+-- PG17 role creators retain ADMIN but do not automatically receive SET.
+grant ms_site_owner, ms_site_reader to current_user with set true;
+grant create on schema site_data to ms_site_owner, ms_site_reader;
+alter function site_data.create_site() owner to ms_site_owner;
+alter function site_data.get_site() owner to ms_site_owner;
+alter function site_data.save_draft(uuid,bigint,integer,jsonb) owner to ms_site_owner;
+alter function site_data.publish(uuid,bigint) owner to ms_site_owner;
+alter function site_data.restore(uuid,uuid,bigint) owner to ms_site_owner;
+alter function site_data.withdraw(uuid,uuid) owner to ms_site_owner;
+alter function site_data.history(uuid,bigint,integer) owner to ms_site_owner;
+alter function site_data.current_publication(uuid) owner to ms_site_reader;
+revoke create on schema site_data from ms_site_owner, ms_site_reader;
+grant ms_site_owner, ms_site_reader to current_user with set false;
 notify pgrst, 'reload schema';
