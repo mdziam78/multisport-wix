@@ -34,6 +34,14 @@ jobs:
             node -e 'const fs=require("node:fs"); const text=fs.readFileSync(".cloudflare/sites-stack.log","utf8").replace(/\u001b\[[0-9;]*m/g,""); console.log(text.split("\n").filter(l=>/error|failed|invalid|unknown|unsupported|unrecognized|permission|not found|config|schema|migration|docker/i.test(l)&&!/key|secret|token|password|eyJ|sb_|postgresql:\/\//i.test(l)).slice(-20).join("\n"))'
             exit 1
           fi
+      - name: Inspect capability grants without user data
+        run: >-
+          npx --yes supabase@3.1.0 db query --read-only
+          "select has_schema_privilege('ms_site_owner','auth','USAGE') as auth_usage,
+          has_schema_privilege('ms_site_owner','site_data','USAGE') as storage_usage,
+          has_column_privilege('ms_site_owner','auth.users','email_confirmed_at','SELECT') as confirmation_read,
+          has_function_privilege('ms_site_owner','site_data.owner_uid()','EXECUTE') as helper_execute;
+          select p.proname, pg_get_userbyid(p.proowner) as function_owner from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='site_data' and p.prosecdef order by p.proname;"
       - name: Actual Auth, email confirmation, API, transactions and isolation
         run: node tests/sites-ci.mjs
       - name: Database constraints, RLS and rollback (isolated SQL role tests)
