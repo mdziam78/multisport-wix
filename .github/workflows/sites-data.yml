@@ -1,0 +1,51 @@
+name: Sites data and RLS
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/features/sites/**"
+      - "src/lib/supabase/**"
+      - "supabase/**"
+      - "tests/sites*"
+      - ".github/workflows/sites-data.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sites-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "22.19.0"
+          cache: npm
+      - run: npm ci
+      - run: node --experimental-strip-types --test tests/sites-validation.test.mjs
+      - name: Start clean isolated Supabase, confirmation enabled
+        shell: bash
+        run: |
+          mkdir -p .cloudflare
+          if ! npx --yes supabase@3.1.0 start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > .cloudflare/sites-stack.log 2>&1; then
+            echo 'Isolated Supabase startup failed'
+            node -e 'const fs=require("node:fs"); const text=fs.readFileSync(".cloudflare/sites-stack.log","utf8").replace(/\u001b\[[0-9;]*m/g,""); console.log(text.split("\n").filter(l=>/error|failed|invalid|unknown|unsupported|unrecognized|permission|not found|config|schema|migration|docker/i.test(l)&&!/key|secret|token|password|eyJ|sb_|postgresql:\/\//i.test(l)).slice(-20).join("\n"))'
+            exit 1
+          fi
+      - name: Inspect capability grants without user data
+        run: >-
+          npx --yes supabase@3.1.0 db query --read-only
+          "select has_schema_privilege('ms_site_owner','auth','USAGE') as auth_usage,
+          has_schema_privilege('ms_site_owner','site_data','USAGE') as storage_usage,
+          has_column_privilege('ms_site_owner','auth.users','email_confirmed_at','SELECT') as confirmation_read,
+          has_function_privilege('ms_site_owner','site_data.owner_uid()','EXECUTE') as helper_execute,
+          (select jsonb_agg(jsonb_build_object('function',p.proname,'owner',pg_get_userbyid(p.proowner))) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='site_data' and p.prosecdef) as functions;"
+      - name: Actual Auth, email confirmation, API, transactions and isolation
+        run: node tests/sites-ci.mjs
+      - name: Database constraints, RLS and rollback (isolated SQL role tests)
+        run: npx --yes supabase@3.1.0 test db tests/sites.database.sql
+      - name: Stop isolated stack
+        if: always()
+        run: npx --yes supabase@3.1.0 stop --no-backup > /dev/null 2>&1

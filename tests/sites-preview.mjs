@@ -1,0 +1,66 @@
+import { createClient } from "@supabase/supabase-js";
+import nextEnv from "@next/env";
+import { createInterface, emitKeypressEvents } from "node:readline";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { runSiteSuite } from "./sites-api.mjs";
+
+nextEnv.loadEnvConfig(process.cwd());
+const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+if(!url||!key||new URL(url).hostname!=="mqghzirkukunddwlktig.supabase.co"||!key.startsWith("sb_publishable_"))
+  throw new Error("This test requires the dedicated PREVIEW public configuration.");
+if(!process.stdin.isTTY) throw new Error("Use an interactive local terminal. Never paste passwords into chat.");
+
+async function line(question){
+  const rl=createInterface({input:process.stdin,output:process.stdout});
+  const value=await new Promise(resolve=>rl.question(question,resolve));rl.close();return value.trim();
+}
+async function password(question){
+  process.stdout.write(question);emitKeypressEvents(process.stdin);process.stdin.setRawMode(true);process.stdin.resume();
+  return new Promise((resolve,reject)=>{
+    let value="";
+    const handler=(text,key)=>{
+      if(key?.ctrl&&key.name==="c"){finish();reject(new Error("Test cancelled"));}
+      else if(key?.name==="return"){finish();resolve(value);}
+      else if(key?.name==="backspace"){if(value){value=value.slice(0,-1);process.stdout.write("\b \b");}}
+      else if(text&&!key?.ctrl&&!key?.meta&&!text.includes("\u001b")){value+=text;process.stdout.write("*".repeat([...text].length));}
+    };
+    const finish=()=>{process.stdin.off("keypress",handler);process.stdin.setRawMode(false);process.stdin.pause();process.stdout.write("\n");};
+    process.stdin.on("keypress",handler);
+  });
+}
+function client(){return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+  global:{fetch:(input,init)=>fetch(input,{...init,cache:"no-store"})}});}
+const startedAt=new Date().toISOString();
+const clients=[];
+let report;
+try{
+  console.log("MS-03-02: dedicated hosted PREVIEW. Two different confirmed synthetic accounts only.");
+  console.log("The suite creates/edits their test sites and withdraws its publication. No customers or production.");
+  if(await line("Type TEST to continue: ")!=="TEST") throw new Error("Test cancelled");
+  for(const label of ["A","B"]){
+    const email=await line(`Test account ${label} email: `);
+    let secret=await password(`Test account ${label} password (masked, memory only): `);
+    const sdk=client();
+    const result=await sdk.auth.signInWithPassword({email,password:secret});secret="";
+    if(result.error) throw new Error(`Account ${label}: normal Auth login failed (${result.error.code??"unknown"}).`);
+    clients.push(sdk);
+  }
+  const result=await runSiteSuite(clients[0],clients[1],client());
+  report={status:"passed",environment:"hosted PREVIEW Supabase",startedAt,finishedAt:new Date().toISOString(),count:result.count,checks:result.checks};
+}catch(error){
+  // AssertionError may include a document/identifier diff. Report only known
+  // generic prefixes, never the full exception, stack, session or response.
+  const raw=error instanceof Error?error.message:"";
+  const message=raw.match(/^RPC [a-z_]+ failed \([A-Za-z0-9_]+\)/)?.[0]
+    ?? raw.match(/^Account [AB]: normal Auth login failed \([A-Za-z0-9_]+\)\./)?.[0]
+    ?? (raw==="Test cancelled"?raw:"Hosted sites assertion failed; no response data logged.");
+  console.error(message);
+  report={status:"failed",environment:"hosted PREVIEW Supabase",startedAt,finishedAt:new Date().toISOString(),message};
+  process.exitCode=1;
+}finally{
+  for(const sdk of clients) await sdk.auth.signOut({scope:"local"});
+  mkdirSync(".cloudflare",{recursive:true});
+  writeFileSync(".cloudflare/sites-preview-result.json",JSON.stringify(report,null,2));
+  console.log(`Hosted test ${report.status}. Safe summary: .cloudflare/sites-preview-result.json`);
+}

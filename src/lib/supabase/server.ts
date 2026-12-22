@@ -4,12 +4,12 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
 
-export async function createClient({ readOnly = false, useSession = false }: { readOnly?: boolean; useSession?: boolean } = {}) {
+export async function createClient<Database = unknown>({ readOnly = false, useSession = false }: { readOnly?: boolean; useSession?: boolean } = {}) {
   const { url, publishableKey } = getSupabaseConfig();
   const cookieStore = await cookies();
 
   // Request-scoped client: never share cookies between requests.
-  return createServerClient(url, publishableKey, {
+  return createServerClient<Database>(url, publishableKey, {
     cookieOptions: { secure: process.env.APP_ENV === "preview", sameSite: "lax", httpOnly: true },
     global: {
       fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
