@@ -5,7 +5,6 @@ create role ms_site_reader nologin nosuperuser nocreatedb nocreaterole noinherit
 create schema site_data;
 revoke all on schema site_data from public, anon, authenticated, service_role;
 grant usage on schema site_data to ms_site_owner, ms_site_reader, authenticated, anon;
-grant usage on schema auth to ms_site_owner;
 grant execute on function auth.uid() to ms_site_owner;
 -- Only identity eligibility; no email addresses or other Auth records returned.
 grant select (id, email_confirmed_at, is_anonymous) on auth.users to ms_site_owner;
@@ -13,6 +12,14 @@ grant select (id, email_confirmed_at, is_anonymous) on auth.users to ms_site_own
 -- eligibility, never other accounts; no policy/grants for API roles are changed.
 create policy ms_site_owner_current_identity on auth.users for select to ms_site_owner
   using (id = (select auth.uid()));
+-- Resolve managed Auth object names at view creation, not at runtime. The
+-- caller needs only this private view's schema; underlying column grants and
+-- Auth RLS still apply through security_invoker. No Auth schema USAGE needed.
+create view site_data.current_owner_identity with (security_invoker = true, security_barrier = true) as
+  select u.id from auth.users u
+  where u.id = (select auth.uid()) and u.email_confirmed_at is not null and u.is_anonymous is not true;
+revoke all on site_data.current_owner_identity from public,anon,authenticated,service_role;
+grant select on site_data.current_owner_identity to ms_site_owner;
 
 create table site_data.sites (
   id uuid primary key default gen_random_uuid(),
@@ -64,9 +71,7 @@ grant select(id, site_id, publication_number, format_version, payload, published
 
 create function site_data.owner_uid() returns uuid
 language sql stable security invoker set search_path = '' as $$
-  select u.id from auth.users u
-  where u.id = (select auth.uid()) and u.email_confirmed_at is not null
-    and u.is_anonymous is not true
+  select id from site_data.current_owner_identity
 $$;
 create function site_data.require_owner() returns uuid
 language plpgsql stable security invoker set search_path = '' as $$
