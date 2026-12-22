@@ -40,8 +40,8 @@ jobs:
           "select has_schema_privilege('ms_site_owner','auth','USAGE') as auth_usage,
           has_schema_privilege('ms_site_owner','site_data','USAGE') as storage_usage,
           has_column_privilege('ms_site_owner','auth.users','email_confirmed_at','SELECT') as confirmation_read,
-          has_function_privilege('ms_site_owner','site_data.owner_uid()','EXECUTE') as helper_execute;
-          select p.proname, pg_get_userbyid(p.proowner) as function_owner from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='site_data' and p.prosecdef order by p.proname;"
+          has_function_privilege('ms_site_owner','site_data.owner_uid()','EXECUTE') as helper_execute,
+          (select jsonb_agg(jsonb_build_object('function',p.proname,'owner',pg_get_userbyid(p.proowner))) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='site_data' and p.prosecdef) as functions;"
       - name: Actual Auth, email confirmation, API, transactions and isolation
         run: node tests/sites-ci.mjs
       - name: Database constraints, RLS and rollback (isolated SQL role tests)

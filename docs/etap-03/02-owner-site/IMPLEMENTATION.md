@@ -53,6 +53,22 @@ Wyniki CI i hostowanego PREVIEW zostaną dopisane dopiero po wykonaniu.
 Właściciel przekazał dwa kontrolowane adresy, bez haseł/tokenów. Wartości poza
 repozytorium i raportem. Hostowane testy jeszcze niewykonane.
 
+LOCAL: typecheck/lint exit 0; 3 testy walidacji Node PASS. Next/OpenNext build
+exit 0 po użyciu katalogu TEMP w .cloudflare (pierwszy przebieg odrzucił URI
+systemowego katalogu sandboxu Windows — ERR_UNSUPPORTED_DIR_IMPORT).
+Dry-run zapakował Workera, exit 0, ale domyślny zapis logu CLI poza workspace
+odmówiony; wynik odnotowany, wymagane końcowe CI. Pierwszą lokalną regresję
+Playwright przerwano po błędach połączenia: serwer i przeglądarka były uruchomione
+w różnych kontekstach sieciowych narzędzia. Serwer uruchomiony ponownie we
+właściwym kontekście odpowiada HTTP 200; ponowna regresja w toku.
+
+Dotychczasowe izolowane CI nie stanowią PASS: starsza sekcja inbucket odrzucona
+przez CLI v3 (poprawiona na local_smtp), następnie wymaganie SET ROLE przy
+ALTER OWNER w PostgreSQL 17 (ograniczone do transferu i wyłączane po nim).
+Dwie rzeczywiste lokalne tożsamości przeszły e-mail/PKCE, ale RPC site_get
+zwróciło 42501 — permission denied for schema auth. Trwa weryfikacja rzeczywistych
+grantów po starcie stosu, bez wyłączania RLS lub zmiany roli na administratora.
+
 ## Konfiguracja, kolejność i rollback
 
 `supabase/config.toml` dotyczy tylko izolowanego lokalnego/CI stosu z Mailpit,
