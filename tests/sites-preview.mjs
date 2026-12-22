@@ -7,7 +7,7 @@ import { runSiteSuite } from "./sites-api.mjs";
 nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-if(!url||!key||new URL(url).hostname!=="mqghzirkukunddwlktig.supabase.co"||!key.startsWith("sb_publishable_"))
+if(!url||!key||new URL(url).origin!=="https://mqghzirkukunddwlktig.supabase.co"||new URL(url).pathname!=="/"||!key.startsWith("sb_publishable_"))
   throw new Error("This test requires the dedicated PREVIEW public configuration.");
 if(!process.stdin.isTTY) throw new Error("Use an interactive local terminal. Never paste passwords into chat.");
 
