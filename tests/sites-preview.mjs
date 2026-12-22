@@ -1,10 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
 import { createInterface, emitKeypressEvents } from "node:readline";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { runSiteSuite } from "./sites-api.mjs";
 
-loadEnvConfig(process.cwd());
+nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 if(!url||!key||new URL(url).hostname!=="mqghzirkukunddwlktig.supabase.co"||!key.startsWith("sb_publishable_"))

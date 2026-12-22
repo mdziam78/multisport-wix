@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createClient } from "@supabase/supabase-js";
 
 const origin = "https://multisport-wix-preview.mdziam.workers.dev";
 const id = process.env.PREVIEW_ACCESS_CLIENT_ID;
@@ -72,6 +73,15 @@ async function verifyDeployment() {
   assert.equal(new URL(badCallback.headers.get("location"), origin).pathname, "/auth/blad");
   const anonymousAuth = await request("/logowanie", false);
   assert.ok([302, 401, 403].includes(anonymousAuth.status), "Auth dostepne bez Cloudflare Access.");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  assert.ok(url && key, "Brak publicznej konfiguracji modelu stron.");
+  const publicClient = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+  });
+  const projection = await publicClient.rpc("site_current_publication", { p_site_id: "00000000-0000-0000-0000-000000000000" });
+  assert.ok(!projection.error && projection.data === null, "Publiczne RPC modelu stron niedostepne lub zwraca nieoczekiwane dane.");
 }
 
 // Cloudflare can briefly serve the previous version while a deployment propagates.
@@ -81,7 +91,7 @@ for (let attempt = 0; attempt < 10; attempt++) {
   try {
     await verifyDeployment();
     console.log(
-      "PREVIEW: ochrona, katalog ENERGY, HTTP, noindex, Supabase Data API i commit — OK.",
+      "PREVIEW: ochrona, katalog ENERGY, HTTP, noindex, Supabase Data API, RPC stron i commit — OK.",
     );
     process.exit(0);
   } catch (error) {
