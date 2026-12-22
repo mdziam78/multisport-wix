@@ -1,6 +1,6 @@
 # MS-03-01 — realizacja Auth
 
-Data: 21.12.2026. Wykonawca: Codex. Gałąź: ms-03-01-auth.
+Realizacja: 21.12.2026. Odbiór: 22.12.2026. Wykonawca: Codex. Gałąź: ms-03-01-auth.
 Karta: https://trello.com/c/j4PvuZWR. Scalony PR: https://github.com/mdziam78/multisport-wix/pull/26.
 Aktualny wariant bez dodatkowego sekretu: 15b32098004ada0ef712bfdd5584b7630a47d178.
 PR #26 scalono wyłącznie do PREVIEW jako 8ae31c8501ad42302b97b2f81b7e702625902a09.
@@ -20,8 +20,8 @@ Wszystkie trzy kontrole powyższego SHA zakończyły się SUCCESS. Finalny npm c
 typecheck, lint, Next/OpenNext build i dry-run przeszły w CI; Auth UI wykonało
 21 testów bez kont i poczty, a istniejąca regresja landing również przeszła.
 
-**PREVIEW wdrożone i sprawdzone technicznie. Automatyczny test LIVE zatrzymany na bramce Access; logowanie w Chromium odrzucone przez dostawcę jako niebezpieczne. Właściciel potwierdził ręczne przepływy konta, resetu, niezależnych sesji i ciągłości. Pełny automatyczny LIVE i odbiór niewykonane; pozostałe braki opisano poniżej.**
-Kontrakt v1.0 zatwierdzony przez właściciela. Brak ACCEPTANCE.md i kolejnego kontraktu.
+**ODEBRANE przez właściciela 22.12.2026. PREVIEW i ręczne przepływy konta, resetu, niezależnych sesji oraz ciągłości potwierdzone. Właściciel wyraźnie zdecydował, że Chromium nie blokuje odbioru. Pełny automatyczny LIVE pozostaje niewykonany; ograniczenia dowodów zachowano poniżej.**
+Formalna decyzja: [ACCEPTANCE.md](ACCEPTANCE.md). Nie rozpoczęto kolejnego kontraktu.
 
 ## Kod i bezpieczeństwo
 
@@ -95,7 +95,7 @@ Automatyczny LIVE uruchomiono poleceniem AUTH_TEST_BASE_URL=<PREVIEW> AUTH_TEST_
 
 Osobne tests/auth-live.spec.ts i playwright.auth-live.config.ts są wyłączone z domyślnych testów PR. Kontrolowane konto, rzeczywiste UI i wiadomości Supabase, bez mocków; trace/screenshot/video wyłączone. Hasła nie są używane w logowanych locator.fill. Właściciel otwiera rzeczywistą wiadomość w tym samym oknie testowym; agent nie kopiuje linków do czatu/plików ani nie zapisuje tokenów. Test nie zastępuje linku tokenem administracyjnym. Oba konteksty wymagają normalnego Access; test nie przenosi tokenów między nimi.
 
-Pozostałe braki: pełny automatyczny LIVE, utrata cookies w rzeczywistej potwierdzonej sesji oraz odświeżenie po naturalnym wygaśnięciu z dowodem faktycznego exp. Zapisany test odczytuje exp z getClaims, czeka do exp+2 s i sprawdza odnowienie cookies przez aplikację i ponowny reload. Nie zmienia tokenu, expires_at, polityki projektu ani weryfikacji. Utrata sesji dotyczy tylko cookies Supabase, zachowując niezależny Access. Limit przebiegu wynosi 2 h; TTL powyżej 70 min jest raportowany jako wymagający dłuższego rzeczywistego oczekiwania. Tego testu nie uznano za PASS. Blokada dotyczy domknięcia weryfikacji, a nie zgłoszonego błędu przepływów aplikacji. Brak formalnego odbioru i ACCEPTANCE.md.
+Pozostałe braki: pełny automatyczny LIVE, utrata cookies w rzeczywistej potwierdzonej sesji oraz odświeżenie po naturalnym wygaśnięciu z dowodem faktycznego exp. Zapisany test odczytuje exp z getClaims, czeka do exp+2 s i sprawdza odnowienie cookies przez aplikację i ponowny reload. Nie zmienia tokenu, expires_at, polityki projektu ani weryfikacji. Utrata sesji dotyczy tylko cookies Supabase, zachowując niezależny Access. Limit przebiegu wynosi 2 h; TTL powyżej 70 min jest raportowany jako wymagający dłuższego rzeczywistego oczekiwania. Tego testu nie uznano za PASS. Ograniczenia dotyczą dowodów automatycznych, a nie zgłoszonego błędu przepływów aplikacji. Właściciel 22.12.2026 odebrał etap i zdecydował, że Chromium nie blokuje odbioru; patrz ACCEPTANCE.md. Pozostawiono rzeczywiste wyniki bez dopisywania niewykonanych testów jako PASS.
 
 ## CI i odtworzenie
 
