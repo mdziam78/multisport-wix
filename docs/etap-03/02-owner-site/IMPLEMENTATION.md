@@ -1,6 +1,6 @@
 # MS-03-02 — model właściciel–strona: realizacja i testy
 
-Data: 22.12.2026. Wykonawca: Codex. Status: wdrożone PREVIEW; końcowy test kont hosta oczekuje lokalnego logowania właściciela. Brak odbioru.
+Data: 22.12.2026. Wykonawca: Codex. Status: ZREALIZOWANE — DO ODBIORU TECHNICZNEGO. PREVIEW i końcowy test kont hosta potwierdzone. Formalny odbiór właściciela oczekiwany.
 Kontrakt v1.0 zatwierdzony przez właściciela w rozmowie. Odebrane zależności: MS-03-01, MS-01-02/03.
 Karta: https://trello.com/c/f3Wdg9Xp. Gałąź: `ms-03-02-owner-site`.
 [PR #29](https://github.com/mdziam78/multisport-wix/pull/29) scalony jako `6b5de72e5962907eb4f9d7c04e48036d2b82d100` po czterech zielonych kontrolach HEAD `7aa753e479295f162cd2fddc1de11d1ab454e4b4`.
@@ -57,7 +57,7 @@ Advisors security/performance/health zakończone. Zastane ostrzeżenie Leaked Pa
 | tests/sites-ci.mjs | izolowany Supabase: 9 grup API PASS; rzeczywiste Auth, poczta Mailpit i PKCE dla dwóch różnych potwierdzonych tożsamości |
 | supabase test db tests/sites.database.sql | izolowana baza: 26 pgTAP PASS; jawne uzupełniające role/claims, nie zastępują testów Auth |
 | Host: schema/role/granty i anon RPC | pozytywne odczyty opisane wyżej |
-| Host: test dwóch normalnie zalogowanych kont | oczekuje wpisania danych przez właściciela w lokalnym maskowanym oknie; brak deklaracji PASS |
+| Host: test dwóch normalnie zalogowanych kont | 9/9 grup API PASS, status passed w bezpiecznym podsumowaniu; dwie rzeczywiste potwierdzone tożsamości i anon |
 | Deploy/verify main | SUCCESS, zgodny SHA, Access/noindex, trasy Auth, Supabase Data API i nowe RPC |
 
 Finalne CI HEAD 7aa753e:
@@ -68,6 +68,10 @@ Finalne CI HEAD 7aa753e:
 Wcześniejsze pozytywne odtworzenia modelu: 51012724438 i 51013570462.
 
 Dziewięć grup API obejmuje: dwie zweryfikowane tożsamości; współbieżne utworzenie jednej strony; A/B/anon bez zmiany cudzych danych; odmowę surowego REST, DML i prywatnego schematu; błędne wersje/typy/rozmiar i pustą publikację; idempotentne równoległe publish i dokładną publiczną projekcję; niezależność draftu, stare rewizje, restore, paginowaną niezmienną historię i odrzucenie starego publicznego ID; save/save, publish/save i publish/withdraw; wycofanie z zachowaniem historii i stanu B.
+
+Tę samą macierz rzeczywistego API wykonano po wdrożeniu 6b5de72 na hostowanym Supabase PREVIEW: `tests/sites-preview.mjs`, od 2026-12-22 08:49:56 UTC do 08:58:46 UTC (wraz z czasem lokalnego wpisywania danych). Właściciel wpisał dane obu kont wyłącznie w maskowanym terminalu. Odczytane bezpieczne podsumowanie: status `passed`, środowisko `hosted PREVIEW Supabase`, count 9 i wszystkie dziewięć powyższych grup. Nie jest to deklaracja właściciela zamiast testu — wynik pochodzi z zakończonych asercji narzędzia. Test używał zwykłego signInWithPassword, sesji A/B i klienta anon, bez service_role i bez przenoszenia cookies. Sesje testowe zakończone przez scope local.
+
+Uzupełniający odczyt agregatów po teście: 2 strony, 2 różnych właścicieli, 2 drafty, 4 niezmienne snapshoty, 0 aktywnych publikacji, 0 błędnych wskaźników. To kontrola stanu końcowego, nie administracyjny zamiennik dowodu RLS. Zachowano wyłącznie syntetyczną historię/drafty oznaczone testem; brak publicznej treści testowej po wycofaniu. Podsumowania z ignorowanego pliku nie dodawano do Git, a dane kont i odpowiedzi nie trafiają do raportu.
 
 pgTAP sprawdza dodatkowo faktyczne RLS/FORCE, ograniczenia ról i grantów, widok invoker/barrier, niezmienność właściciela i snapshotu, złożony FK, nieprzefiltrowane odczyty jako ograniczona rola oraz rollback po rzeczywistym błędzie triggera. Błąd nie zostawia osieroconego snapshotu. Framework asercji działa poza rolą produktu, zamiast przyznawania tej roli dostępu do pgTAP. Cały test SQL jest cofany, tylko na izolowanej bazie.
 
@@ -87,4 +91,4 @@ LOCAL pierwszy OpenNext odrzucił URI katalogu TEMP sandboxu Windows — ERR_UNS
 
 Kolejność zrealizowana: testy izolowane → migracje dedykowanego PREVIEW → zgodny kod → runtime. Poprzedni Auth nie odczytuje nowych tabel i pozostaje zgodny z addytywnym schematem. Rollback: zatrzymać niezgodne wdrożenie, przywrócić zgodny kod, korekta do przodu lub odebranie nowym RPC EXECUTE z zachowaniem danych. Brak DROP/resetu hosta, kasowania kont lub destrukcyjnego rollbacku bez decyzji właściciela.
 
-Nie modyfikowano landing, Access, DNS, SMTP, potwierdzania Auth, planów ani produkcji. Brak nowych zasobów płatnych i przekazywania sekretów. Brak ACCEPTANCE.md i kolejnego kontraktu. Po hostowanym teście przedstawić komplet rzeczywistych dowodów do technicznego odbioru właściciela.
+Nie modyfikowano landing, Access, DNS, SMTP, potwierdzania Auth, planów ani produkcji. Brak nowych zasobów płatnych i przekazywania sekretów. Wszystkie opisane docelowe kontrole zakończone pozytywnie; wcześniejsze nieudane próby zachowano powyżej. Brak ACCEPTANCE.md i kolejnego kontraktu. Podetap przedstawiony do technicznego odbioru właściciela; sam wynik testów nie oznacza formalnego odbioru.
