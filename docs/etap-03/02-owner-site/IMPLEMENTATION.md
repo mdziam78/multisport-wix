@@ -37,7 +37,11 @@ ograniczoną politykę SELECT aktualnego auth.uid() oraz kolumny id,
 email_confirmed_at i is_anonymous, aby sprawdzać bieżące uprawnienie właściciela.
 Nie odczytuje e-maili i nie daje nowych uprawnień anon/authenticated. Nie zmienia
 istniejących kont, potwierdzania ani konfiguracji Auth. Migracja jeszcze nie
-została zastosowana na hoście.
+została zastosowana na hoście. Odczyt kwalifikacji przechodzi przez prywatny
+widok security_invoker/security_barrier, który zachowuje RLS i ograniczenia
+kolumn, a nie wymaga przyznania roli USAGE do zarządzanego schematu auth.
+Użytkownik migracji nie ma USAGE WITH GRANT OPTION do auth; pierwotny GRANT
+nie nadawał tego prawa. Nie przejmowano własności auth ani roli administratora.
 
 Zapis/publikacja/przywrócenie/wycofanie blokują najpierw rekord sites. Snapshoty
 chronią granty, RLS i trigger niezmienności; kompozytowy FK chroni wskaźnik.
@@ -60,14 +64,17 @@ Dry-run zapakował Workera, exit 0, ale domyślny zapis logu CLI poza workspace
 odmówiony; wynik odnotowany, wymagane końcowe CI. Pierwszą lokalną regresję
 Playwright przerwano po błędach połączenia: serwer i przeglądarka były uruchomione
 w różnych kontekstach sieciowych narzędzia. Serwer uruchomiony ponownie we
-właściwym kontekście odpowiada HTTP 200; ponowna regresja w toku.
+właściwym kontekście odpowiada HTTP 200; ponowna regresja 29/29 PASS
+(21 Auth i 8 landing). Ponowny dry-run z WRANGLER_LOG_PATH we workspace:
+exit 0, bez błędu zapisu logu.
 
 Dotychczasowe izolowane CI nie stanowią PASS: starsza sekcja inbucket odrzucona
 przez CLI v3 (poprawiona na local_smtp), następnie wymaganie SET ROLE przy
 ALTER OWNER w PostgreSQL 17 (ograniczone do transferu i wyłączane po nim).
 Dwie rzeczywiste lokalne tożsamości przeszły e-mail/PKCE, ale RPC site_get
-zwróciło 42501 — permission denied for schema auth. Trwa weryfikacja rzeczywistych
-grantów po starcie stosu, bez wyłączania RLS lub zmiany roli na administratora.
+zwróciło 42501 — permission denied for schema auth. Przyczynę potwierdził odczyt
+grantów: brak delegowalnego USAGE do auth. Zastosowano opisany widok invoker
+według reguł PostgreSQL CREATE VIEW, bez wyłączania RLS lub eskalacji do admina.
 
 ## Konfiguracja, kolejność i rollback
 

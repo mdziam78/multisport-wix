@@ -5,7 +5,8 @@ create role ms_site_reader nologin nosuperuser nocreatedb nocreaterole noinherit
 create schema site_data;
 revoke all on schema site_data from public, anon, authenticated, service_role;
 grant usage on schema site_data to ms_site_owner, ms_site_reader, authenticated, anon;
-grant execute on function auth.uid() to ms_site_owner;
+-- auth.uid() already has PUBLIC EXECUTE in this Supabase baseline; this
+-- migration does not broaden permissions of any managed Auth helper/schema.
 -- Only identity eligibility; no email addresses or other Auth records returned.
 grant select (id, email_confirmed_at, is_anonymous) on auth.users to ms_site_owner;
 -- Auth users itself has RLS. This capability may inspect only its caller's

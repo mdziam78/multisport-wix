@@ -4,7 +4,11 @@ begin;
 -- Local fixture capability for SET ROLE tests only, rolled back at the end.
 grant ms_site_owner to current_user with set true;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(23);
+select extensions.plan(26);
+select extensions.ok(not has_schema_privilege('ms_site_owner','auth','USAGE'),'capability cannot look up managed Auth schema');
+select extensions.ok((select reloptions @> array['security_invoker=true','security_barrier=true']
+  from pg_class where oid='site_data.current_owner_identity'::regclass),'identity view preserves invoker RLS and barrier');
+select extensions.ok(has_function_privilege('ms_site_owner','auth.uid()','EXECUTE'),'official current identity helper remains callable by stored view');
 select extensions.is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
   where n.nspname='site_data' and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity),3::bigint,'all product tables force RLS');
 select extensions.is((select count(*) from pg_roles where rolname in ('ms_site_owner','ms_site_reader')
