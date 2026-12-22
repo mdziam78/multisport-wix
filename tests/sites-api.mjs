@@ -6,7 +6,8 @@ export async function runSiteSuite(a, b, anon) {
   const pass = (name) => { checks.push(name); console.log(`PASS ${name}`); };
   async function rpc(client, name, args) {
     const result = await client.rpc(name, args);
-    assert.equal(result.error?.code ?? null, null, `RPC ${name} failed (${result.error?.code ?? "unknown"})`);
+    const safeDetail=result.error?.message?.match(/^(?:permission denied for (?:schema|table|function) [a-z_]+|site_[a-z_]+)$/i)?.[0]??"details withheld";
+    assert.equal(result.error?.code ?? null, null, `RPC ${name} failed (${result.error?.code ?? "unknown"}): ${safeDetail}`);
     return result.data;
   }
   async function denied(client, name, args, code) {
