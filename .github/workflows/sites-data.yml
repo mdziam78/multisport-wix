@@ -29,7 +29,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p .cloudflare
-          npx --yes supabase@3.1.0 start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > .cloudflare/sites-stack.log 2>&1 || { echo 'Isolated Supabase startup failed'; grep -E '^ERROR:|SQLSTATE|^At statement|^failed to|^Invalid|^error:' .cloudflare/sites-stack.log | tail -15; exit 1; }
+          if ! npx --yes supabase@3.1.0 start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > .cloudflare/sites-stack.log 2>&1; then
+            echo 'Isolated Supabase startup failed'
+            node -e 'const fs=require("node:fs"); const text=fs.readFileSync(".cloudflare/sites-stack.log","utf8").replace(/\u001b\[[0-9;]*m/g,""); console.log(text.split("\n").filter(l=>/error|failed|invalid|unknown|unsupported|unrecognized|permission|not found|config|schema|migration|docker/i.test(l)&&!/key|secret|token|password|eyJ|sb_|postgresql:\/\//i.test(l)).slice(-20).join("\n"))'
+            exit 1
+          fi
       - name: Actual Auth, email confirmation, API, transactions and isolation
         run: node tests/sites-ci.mjs
       - name: Database constraints, RLS and rollback (isolated SQL role tests)
