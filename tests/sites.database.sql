@@ -57,9 +57,14 @@ select set_config('sites_test.count',(select count(*)::text from site_data.site_
 set local role authenticated;
 select public.site_save_draft(current_setting('sites_test.a')::uuid,
   (public.site_get()->'draft'->>'revision')::bigint,1,'{"_test":"transaction rollback"}'::jsonb);
-select extensions.throws_ok(format('select public.site_publish(%L::uuid,%s)',current_setting('sites_test.a'),
-  (public.site_get()->'draft'->>'revision')::bigint),'P0001','sites_test_rollback','failure rolls back entire publication transaction');
+do $$ begin
+  perform public.site_publish(current_setting('sites_test.a')::uuid,(public.site_get()->'draft'->>'revision')::bigint);
+  perform set_config('sites_test.error','none',true);
+exception when others then
+  perform set_config('sites_test.error',sqlstate || ':' || sqlerrm,true);
+end $$;
 reset role;
+select extensions.is(current_setting('sites_test.error'),'P0001:sites_test_rollback','failure rolls back entire publication transaction');
 select extensions.is((select count(*) from site_data.site_publications),current_setting('sites_test.count')::bigint,'failed publication leaves no orphan snapshot');
 select * from extensions.finish();
 rollback;
