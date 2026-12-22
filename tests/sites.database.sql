@@ -42,9 +42,12 @@ select extensions.throws_ok(format('update site_data.sites set owner_id=(select 
 select set_config('request.jwt.claims',(select json_build_object('sub',owner_id,'role','authenticated','is_anonymous',false)::text
   from site_data.sites where id=current_setting('sites_test.a')::uuid),true);
 set local role ms_site_owner;
-select extensions.is((select count(*) from site_data.sites),1::bigint,'RLS without application filters exposes only A');
-select extensions.is((select count(*) from site_data.site_drafts),1::bigint,'draft RLS without filters exposes only A');
+-- Capture counts without granting the product role access to pgTAP's schema.
+select set_config('sites_test.visible_sites',(select count(*)::text from site_data.sites),true);
+select set_config('sites_test.visible_drafts',(select count(*)::text from site_data.site_drafts),true);
 reset role;
+select extensions.is(current_setting('sites_test.visible_sites')::bigint,1::bigint,'RLS without application filters exposes only A');
+select extensions.is(current_setting('sites_test.visible_drafts')::bigint,1::bigint,'draft RLS without filters exposes only A');
 -- Inject a failing trigger inside this rolled-back test transaction only.
 create function pg_temp.sites_fail_pointer() returns trigger language plpgsql as $$
 begin raise exception 'sites_test_rollback'; end $$;
