@@ -1,6 +1,8 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { loadEnvConfig } from "@next/env";
+import { createServerClient } from "@supabase/ssr";
+import { setTimeout as delay } from "node:timers/promises";
 
 loadEnvConfig(process.cwd());
 
@@ -94,7 +96,31 @@ test("Auth LIVE: rejestracja, potwierdzenie, sesje, wylogowanie i reset", async 
     await a.goto("/ustaw-haslo"); await expect(a.locator("form")).toHaveCount(0);
     await login(a, password); await expect(a.locator("main [data-slot=alert]")).toContainText("Nie udało się zalogować.");
     await login(a, nextPassword); await at(a, "/app");
-    await first.clearCookies(); await a.reload(); await at(a, "/logowanie");
+    // Measure expiry from the actual service-issued, verified token. Never
+    // edit exp/expires_at, shorten server policy, or insert a fabricated token.
+    const snapshot = await first.cookies(baseURL);
+    const verifier = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+      cookies: {
+        getAll: () => snapshot.map(({ name, value }) => ({ name, value })),
+        setAll: () => { throw new Error("Test czasu nie może odświeżać tokenu zamiast aplikacji."); },
+      },
+    });
+    const verified = await verifier.auth.getClaims();
+    if (verified.error || !verified.data?.claims.exp) throw new Error("Nie zweryfikowano czasu rzeczywistej sesji.");
+    const deadline = verified.data.claims.exp * 1000 + 2000;
+    if (deadline - Date.now() > 4_200_000) throw new Error("Ważność sesji przekracza 70 minut. Test wymaga dłuższego rzeczywistego oczekiwania, bez modyfikacji tokenu.");
+    const authCookies = (values: typeof snapshot) => values.filter(({ name }) => name.startsWith("sb-") && name.includes("auth-token")).map(({ name, value }) => `${name}=${value}`).sort().join(";");
+    const beforeRefresh = authCookies(snapshot);
+    stage("waiting-natural-token-expiry");
+    while (Date.now() < deadline) await delay(Math.min(60_000, deadline - Date.now()));
+    const refreshed = await a.reload(); await at(a, "/app");
+    expect(refreshed?.headers()["cache-control"]).toContain("no-store");
+    expect(authCookies(await first.cookies(baseURL)) !== beforeRefresh).toBe(true);
+    await a.reload(); await at(a, "/app");
+    stage("natural-token-expiry-and-refresh-passed");
+    // Lose the application session while retaining the owner's independent
+    // Cloudflare Access session required to reach the application at all.
+    await first.clearCookies({ name: /^sb-/ }); await a.reload(); await at(a, "/logowanie");
     stage("passed");
   } finally { await first.close(); await second.close(); }
 });
