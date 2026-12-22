@@ -1,8 +1,8 @@
 # MS-03-02 — Model właściciel–strona, draft/publikacja i izolacja RLS
 
-Wersja 1.0 — PROJEKT DO AKCEPTACJI, 22.12.2026.
-Zlecono przygotowanie kontraktu i karty. Nie zatwierdzono implementacji.
-Proponowany wykonawca po akceptacji: Codex.
+Wersja 1.0 — zatwierdzona do realizacji przez właściciela, 22.12.2026.
+Akceptacja kontraktu nie jest odbiorem implementacji.
+Wykonawca: Codex.
 Karta: https://trello.com/c/f3Wdg9Xp.
 Zależności: odebrane MS-03-01 Auth, MS-01-02 Supabase i MS-01-03 PREVIEW.
 Dokumentacja: `docs/etap-03/02-owner-site/`. Przyszła gałąź implementacji: `ms-03-02-owner-site`.
