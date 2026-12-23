@@ -4,7 +4,16 @@ Data: 23.12.2026. Wykonawca: Codex. Status: częściowa realizacja; pełne kryte
 Kontrakt zatwierdzony przez właściciela w rozmowie. [Karta Trello](https://trello.com/c/4RBdcRqw).
 Gałąź `ms-06-01-client-dashboard` od aktualnego `origin/main` `7743839ce064f5d66397e2d0cfd231d66dcc0742`.
 Zatwierdzony dokument `6b0a2cf` włączono przez cherry-pick `955cb03`. Zmieniono wyłącznie zapis statusu akceptacji, bez rozszerzenia zakresu.
-[PR #36](https://github.com/mdziam78/multisport-wix/pull/36). Sprawdzony kod `649e6bd97d72ded12071658784c100d0af71da56`.
+[PR #36](https://github.com/mdziam78/multisport-wix/pull/36), scalony jako `ab8e6acc5379551d69444cfbd075b72eba844d27`. Końcowy kod `3d2c304fb68ffb61538fb97e7213a32b13ac37d4`; wcześniejszy pełny przebieg `649e6bd97d72ded12071658784c100d0af71da56`.
+
+## Rzeczywisty PREVIEW — dostępna część
+
+- [Moja strona](https://multisport-wix-preview.mdziam.workers.dev/app).
+- [Kontakty z witryny](https://multisport-wix-preview.mdziam.workers.dev/app/kontakty).
+- Wymagane zwykłe Cloudflare Access i logowanie aplikacyjne; istniejące zabezpieczenia pozostają aktywne.
+- [Wdrożenie i weryfikacja — SUCCESS](https://github.com/mdziam78/multisport-wix/actions/runs/51374285008) dla `ab8e6ac`: opublikowany Worker oraz pozytywne verify-preview, w tym dokładny SHA, noindex/no-store i odmowa anonimowych /app, /app/kontakty, /app/miniatura; końcowe hostowane testy renderera również pozytywne. Raport dopisywany osobnym commitem, bez zmiany kodu aplikacji.
+
+Przejście do weryfikacji: zaloguj się i otwórz /app; sprawdź dwie pozycje, własne dane lub stan bez strony; otwórz Kontakty i przeczytaj informację o niedostępnym źródle. Niedostępne przyciski i sekcje wynikają z rzeczywistych braków zależności opisanych niżej. Nie są gotowymi funkcjami do odbioru.
 
 ## Zweryfikowane zależności
 
@@ -45,11 +54,15 @@ Właściciel otrzymał pytanie o ewentualne gotowe moduły na innych gałęziach
 | Pełny build Next/OpenNext i dry-run | exit 0 LOCAL i SUCCESS CI |
 | Rzeczywiste Next/Auth/PostgreSQL, dwa konta, Mailpit/PKCE, axe i 360/768/1440 | 26 kontroli PASS w izolowanym CI, 4 testy logiki PASS |
 | Regresja Auth / landing | 21 / 8 PASS w CI |
-| PREVIEW dashboardu | jeszcze niewdrożone |
+| PREVIEW dashboardu | Worker ab8e6ac wdrożony, pełny pipeline deploy/verify/hostowane testy renderera SUCCESS |
 
 CI dashboardu nie korzysta z sekretów ani mocków. Uruchamia izolowany Supabase, faktyczną rejestrację, dostarczenie e-maila Mailpit i wymianę PKCE, a następnie zwykłe sesje A/B i anonimowe żądania w Next. Testuje brak strony i skutków GET, niepełny draft, rzeczywisty podgląd, publikację/zmieniony draft, daty, niezależność klientów, query IDOR, utratę cookies, klawiaturę, dostępność i overflow. Transfer zwykłej sesji do oficjalnego adaptera SSR służy wyłącznie testowi; nie fałszuje tokenów.
 
 CI kodu 649e6bd: [dashboard — 26 kontroli i 4 testy logiki](https://github.com/mdziam78/multisport-wix/actions/runs/51332972492), [Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51332972727), [landing](https://github.com/mdziam78/multisport-wix/actions/runs/51332972473), [PREVIEW build/dry-run](https://github.com/mdziam78/multisport-wix/actions/runs/51332972467) — wszystkie SUCCESS. To izolowane CI, jeszcze nie zdalne wdrożenie dashboardu. Atrybuty i selektory regresji Auth dostosowano do nowego tytułu /app i e-maila w nagłówku, zachowując istniejące sprawdzenia odmowy i logowania.
+
+Końcowy kod 3d2c304: [dashboard](https://github.com/mdziam78/multisport-wix/actions/runs/51373566008), [Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51373566042), [landing](https://github.com/mdziam78/multisport-wix/actions/runs/51373566063), [PREVIEW build/dry-run](https://github.com/mdziam78/multisport-wix/actions/runs/51373566037) — wszystkie SUCCESS przed scaleniem. Dostępność/overflow sprawdzono osobno dla pustego dashboardu, niedostępnych kontaktów, draftu i autoryzowanej miniatury. Sandboxed iframe pomijany przez axe badano jako osobną chronioną trasę najwyższego poziomu.
+
+Test zalogowanego dashboardu i izolacji A/B dotyczy rzeczywistego Next/Auth/PostgreSQL w izolowanym CI, a nie sesji hostowanego użytkownika. Browser access host jest niedostępny, więc agent nie deklaruje interaktywnego testu zalogowanego dashboardu w Chrome. Właściciel otrzymał adresy i pytanie o widok, wyraźnie odróżnione od odbioru całego kontraktu. Zmiany tego podetapu nie zapisywały danych w hostowanym Supabase.
 
 Pierwszy lokalny dry-run zakończył pakowanie exit 0, ale zgłosił EPERM dla logu poza workspace. Powtórzenie z WRANGLER_LOG_PATH w ignorowanym .cloudflare zakończyło się exit 0 bez tego błędu. Nie zmieniano uprawnień systemu. Po limitowej przerwie automatycznego przeglądu uprawnień wznowiono odczyt CI na polecenie właściciela; nie obchodzono przeglądu.
 
