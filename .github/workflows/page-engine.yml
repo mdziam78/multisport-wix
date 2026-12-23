@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - name: Real Next renderer, accessibility, Auth and landing regression
+      - name: Real Next renderer, accessibility and landing regression (Auth runs in its LOCAL workflow)
         shell: bash
         run: |
           mkdir -p .cloudflare
@@ -38,4 +38,4 @@ jobs:
             sleep 1
           done
           curl -fsS http://localhost:3000/page-engine > /dev/null
-          npm run test:ui -- tests/page-engine.spec.ts tests/auth.spec.ts tests/landing-regression.spec.ts tests/landing-template-studio.spec.ts
+          npm run test:ui -- tests/page-engine.spec.ts tests/landing-regression.spec.ts tests/landing-template-studio.spec.ts
