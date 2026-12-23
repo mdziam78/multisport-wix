@@ -56,7 +56,7 @@ create trigger sites_test_failure before update of active_publication_id on site
 select set_config('sites_test.count',(select count(*)::text from site_data.site_publications),true);
 set local role authenticated;
 select public.site_save_draft(current_setting('sites_test.a')::uuid,
-  (public.site_get()->'draft'->>'revision')::bigint,1,'{"_test":"transaction rollback"}'::jsonb);
+  (public.site_get()->'draft'->>'revision')::bigint,1,(public.site_get()->'draft'->'payload'));
 do $$ begin
   perform public.site_publish(current_setting('sites_test.a')::uuid,(public.site_get()->'draft'->>'revision')::bigint);
   perform set_config('sites_test.error','none',true);

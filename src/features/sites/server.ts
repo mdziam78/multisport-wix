@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import type { SiteDatabase, SiteDocument } from "./types";
 import { SiteError, uuid, revision, document, databaseError } from "./validation";
+import { validatePage } from "@/page-engine/document";
 
 async function ownedClient(write = false): Promise<SupabaseClient<SiteDatabase>> {
   noStore();
@@ -25,6 +26,7 @@ export async function createOwnedSite() {
 }
 export async function saveDraft(siteId: string, expectedRevision: number, payload: SiteDocument, formatVersion = 1) {
   uuid(siteId); revision(expectedRevision); document(payload, formatVersion);
+  if (!validatePage(payload, 'draft').ok) throw new SiteError('invalid');
   const client = await ownedClient(true);
   const { data, error } = await client.rpc("site_save_draft", {
     p_site_id: siteId, p_expected_revision: expectedRevision, p_format_version: formatVersion, p_payload: payload,

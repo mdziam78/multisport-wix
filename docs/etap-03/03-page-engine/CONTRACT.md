@@ -1,6 +1,6 @@
 # MS-03-03 — Silnik i walidacja dokumentu strony
 
-Wersja 1.0 — PROJEKT DO AKCEPTACJI, 23.12.2026.
+Wersja 1.0 — ZATWIERDZONA do realizacji przez właściciela, 23.12.2026. Akceptacja kontraktu nie jest odbiorem implementacji.
 Wykonawca: Codex. Karta: https://trello.com/c/yKME5EPs.
 Dokumentacja: `docs/etap-03/03-page-engine/`.
 Gałąź projektu kontraktu: `docs/ms-03-03-contract`. Przyszła gałąź implementacji: `ms-03-03-page-engine`.

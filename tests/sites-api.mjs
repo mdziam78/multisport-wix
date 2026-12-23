@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { minimalExample } from "../src/page-engine/examples.ts";
 
 /** Real API suite shared by isolated CI and explicitly controlled PREVIEW. */
 export async function runSiteSuite(a, b, anon) {
@@ -21,7 +22,7 @@ export async function runSiteSuite(a, b, anon) {
   assert.equal(aUser.data.user.is_anonymous, false); assert.equal(bUser.data.user.is_anonymous, false);
   pass("two distinct service-confirmed identities");
   const before = await rpc(a,"site_get");
-  if(before && Object.keys(before.draft.payload).length && before.draft.payload._test!=="MS-03-02")
+  if(before && Object.keys(before.draft.payload).length && before.draft.payload._test!=="MS-03-02" && !before.draft.payload.business?.name?.startsWith("MS-03-03 test "))
     throw new Error("Refusing to overwrite a non-test draft. Use a controlled synthetic test account.");
   const creations = await Promise.all(Array.from({ length: 4 }, () => rpc(a,"site_create")));
   const site = creations[0]; assert.ok(creations.every((s) => s.id === site.id));
@@ -54,7 +55,7 @@ export async function runSiteSuite(a, b, anon) {
   let revision = current.draft.revision;
   // Never publish real customer content. This suite is for explicitly controlled
   // synthetic accounts and leaves only its own marked documents in their sites.
-  const fixture = { _test: "MS-03-02", run: crypto.randomUUID(), title:"Synthetic document A", nested:{items:[1,true,null,"ą"]} };
+  const fixture = structuredClone(minimalExample); fixture.business.name = "MS-03-03 test " + crypto.randomUUID();
   const save = async (payload, rev=revision, version=1) => rpc(a,"site_save_draft",{p_site_id:site.id,p_expected_revision:rev,p_format_version:version,p_payload:payload});
   const empty = await save({}); revision = empty.revision;
   await denied(a,"site_publish",{p_site_id:site.id,p_expected_revision:revision},"22023");
@@ -73,7 +74,7 @@ export async function runSiteSuite(a, b, anon) {
   assert.deepEqual(public1,await rpc(b,"site_current_publication",{p_site_id:site.id}));
   assert.deepEqual(public1.payload,fixture);
   pass("concurrent publication is idempotent and public projection contains only allowed fields");
-  const d2=await save({...fixture,title:"Synthetic document B"}); revision=d2.revision;
+  const d2=await save({...fixture,business:{...fixture.business,name:"MS-03-03 test B"}}); revision=d2.revision;
   assert.deepEqual(await rpc(anon,"site_current_publication",{p_site_id:site.id}),public1);
   await denied(a,"site_publish",{p_site_id:site.id,p_expected_revision:d1.revision},"40001");
   const p2=await rpc(a,"site_publish",{p_site_id:site.id,p_expected_revision:revision});
@@ -93,20 +94,20 @@ export async function runSiteSuite(a, b, anon) {
   assert.equal(await rpc(anon,"site_current_publication",{p_site_id:p1.id}),null);
   pass("draft independence, stale revision, restore-to-draft, immutable paginated history, old public ID rejection");
   const writes=await Promise.all([
-    a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,title:"race A"}}),
-    a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,title:"race B"}}),
+    a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,business:{...fixture.business,name:"MS-03-03 test race A"}}}),
+    a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,business:{...fixture.business,name:"MS-03-03 test race B"}}}),
   ]);
   assert.equal(writes.filter((r)=>!r.error).length,1); assert.equal(writes.find((r)=>r.error).error.code,"40001");
   revision=(await rpc(a,"site_get")).draft.revision;
   const races=await Promise.all([
     a.rpc("site_publish",{p_site_id:site.id,p_expected_revision:revision}),
-    a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,title:"race next"}}),
+    a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,business:{...fixture.business,name:"MS-03-03 test race next"}}}),
   ]);
   assert.equal(races[1].error,null);
   if(races[0].error) assert.equal(races[0].error.code,"40001");
-  else assert.ok(["race A","race B"].includes(races[0].data.payload.title));
+  else assert.ok(["MS-03-03 test race A","MS-03-03 test race B"].includes(races[0].data.payload.business.name));
   const whole=await rpc(anon,"site_current_publication",{p_site_id:site.id});
-  assert.ok(whole?.payload && whole.payload._test==="MS-03-02");
+  assert.ok(whole?.payload && whole.payload.business.name.startsWith("MS-03-03 test "));
   revision=(await rpc(a,"site_get")).draft.revision;
   const live=await rpc(a,"site_publish",{p_site_id:site.id,p_expected_revision:revision});
   const publishWithdraw=await Promise.all([
