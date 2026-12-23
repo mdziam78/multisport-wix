@@ -11,7 +11,9 @@ Koperta `format_version=1` i dokument `schemaVersion:1` pozostają bez zmian. Do
 
 `src/page-engine/appearance.mjs` jest katalogiem palet i dostępnego szablonu. Kanoniczny schemat dopuszcza wyłącznie legalne pary; draft zachowuje obsługę niepełnych pól, również pustego appearance, ale odrzuca błędne podane identyfikatory lub własny CSS. Wygenerowane standalone validators oraz nowa migracja używają tego samego JSON Schema. Nie zmieniano zastosowanych migracji.
 
-Nowa migracja wygenerowana CLI: `20261223193939_power_appearance.sql`. Zastępuje tylko prywatną funkcję page_schema, bez DML, nowych uprawnień, triggerów lub publicznego RPC. Właściciel funkcji/granty i walidacja publikacji pozostają zachowane; wdrożenie hostowane dopiero po izolowanym CI i przeglądzie.
+Nowa migracja wygenerowana CLI jako `20261223193939_power_appearance.sql`, zastosowana po zielonym izolowanym CI i przeglądzie na dedykowanym hoście. MCP nadało wersję `20261223200657`; plik przemianowano na `20261223200657_power_appearance.sql` bez zmiany SQL, aby Git odpowiadał historii bazy. Zastępuje tylko prywatną funkcję page_schema, bez DML, nowych uprawnień, triggerów lub publicznego RPC.
+
+Po zastosowaniu: nadal 2 strony, 2 drafty, 22 snapshoty i 0 aktywnych publikacji. RLS/FORCE RLS wszystkich trzech tabel pozostały aktywne. page_schema/page_valid: postgres, invoker; save_draft: istniejący ms_site_owner/definer. Obsługiwane reference/energy i power/blue true, nieprawidłowe power/energy false. Ta kontrola admina potwierdza funkcjonalność i strukturę, nie zastępuje zwykłych sesji A/B/anon. Advisors przed i po: wyłącznie zastane Auth Leaked Password Protection, bez nowej uwagi.
 
 Formularz w Mojej stronie ma tylko dostępny POWER i pięć palet. Aktualny zapis opisany osobno od niezapisanych ustawień. Wariant referencyjny nie zmienia się przy GET. Przycisk Zapisz wygląd wywołuje Server Action z requireIdentity, Origin, zamkniętymi polami i oczekiwaną rewizją. Właściciel i strona pochodzą z aktualnej sesji/RPC, nie z formularza. Dane są odczytywane z własnego draftu, zmieniane wyłącznie pole appearance, a istniejący site_save_draft wykonuje CAS i RLS. Brak strony nie powoduje create. Konflikt nie nadpisuje nowszej edycji.
 
@@ -32,14 +34,16 @@ Katalog `/power?palette=lime|blue|violet|coral|graphite` dostępny wyłącznie L
 | LOCAL generator --check i kanoniczny korpus aplikacji | 83 testy strony + 3 modelu argumentów PASS |
 | LOCAL typecheck i lint | exit 0 |
 | LOCAL Next/OpenNext build i dry-run | exit 0 |
-| Izolowany CI: wspólny korpus przez zwykłe RPC, model/RLS, dashboard i Auth | przygotowane, wynik oczekiwany |
+| Izolowany CI: wspólny korpus przez zwykłe RPC, model/RLS, dashboard i Auth | wszystkie 5 CI dla 24251bf SUCCESS; szczegóły poniżej |
 | LOCAL Playwright: POWER + renderer + landing | 32 PASS: 16 POWER, 8 renderer, 8 landing; zrzuty desktop/mobile obejrzane |
-| Hostowana migracja i API A/B/anon | niewykonane |
+| Hostowana migracja | zastosowana i sprawdzona; zwykłe API A/B/anon oczekuje danych w lokalnym dialogu |
 | Hostowany Worker PREVIEW/SHA i POWER | niewdrożone |
 
 Nowe testy UI zapisują rzeczywiste formularze Next z faktycznymi potwierdzonymi sesjami, sprawdzają niezapisane ustawienia, pięć zapisów/odświeżeń/miniatur/full preview, konflikt dwóch kart, odrzucenie owner_id i obcego Origin, a także niezmienność treści i aktywnego snapshotu. API obejmuje pięć palet, nieprawidłowe identyfikatory, sesje A/B/anon, konflikt i współbieżność; zachowuje historię i przywraca tylko początkowy wygląd.
 
 Pierwszy CI 8e9e6c6: pozytywne Auth, renderer/POWER/landing i PREVIEW build; dashboard wykonał 26 dotychczasowych kontroli i cykl zapisu POWER, ale test obcego Origin otrzymał status 200 zamiast wymaganego 500. Nie uznano całego przebiegu za PASS. Zmieniono wyłącznie sposób wysłania testowego żądania: rzeczywisty native multipart POST z prawdziwymi cookies B i frameworkowymi polami akcji zamiast intercepcji fetch w przeglądarce. Asercje odmowy i braku zmiany stanu zachowane. Ochrony aplikacji/Next nie zmieniono. Ponowny wynik oczekiwany.
+
+Ponowny CI 24251bf: [dashboard i POWER](https://github.com/mdziam78/multisport-wix/actions/runs/51426037673) — 4 testy logiki, 26 regresji dashboardu, brak strony bez zapisu, 11 kontroli rzeczywistych formularzy POWER, 14 kontroli API A/B/anon; [model/baza](https://github.com/mdziam78/multisport-wix/actions/runs/51426037721) — 86 testów aplikacji, 82 wspólne przypadki RPC draft/publish, 9 grup modelu, 27 pgTAP; [UI](https://github.com/mdziam78/multisport-wix/actions/runs/51426037667) — 32 PASS; [Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51426037564) — 21 PASS; [PREVIEW build](https://github.com/mdziam78/multisport-wix/actions/runs/51426037595) — SUCCESS. Kontrola obcego Origin otrzymała wymagane 500 i brak zmian obu kont. LOCAL dodatkowo 16/16 POWER PASS po sprawdzeniu ukrycia skip linku i uporządkowaniu zrzutów. Nie osłabiano asercji.
 
 Do hostowanego testu API przygotowano `pwsh -STA -File tests/sites-preview-dialog.ps1 -Suite power`: dwie kontrolowane syntetyczne tożsamości, hasła w natywnych maskowanych polach, anonimowy pipe i pamięć procesu, bez chat/Git/logów. Tryb domyślny starego helpera zachowany; to rozszerzenie narzędzia dla POWER, nie realizacja planu poprawek MS-03-03. Skrypt hosta nie deklaruje prywatnych testów przeglądarki, jeśli wykonuje tylko API.
 

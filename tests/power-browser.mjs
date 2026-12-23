@@ -32,8 +32,10 @@ export async function runPowerBrowser(a,b,{origin,url,key,empty=false}) {
       await expect(pa.getByText('Zapisano wygląd wersji roboczej. Publikacja nie została zmieniona.',{exact:true})).toBeVisible();
       await pa.reload();await expect(pa.getByText(`Zapisany wygląd: POWER · ${name}`,{exact:true})).toBeVisible();
       await expect(pa.frameLocator('iframe').locator('[data-template="power"]')).toHaveAttribute('data-palette',id);
+      await expect(pa.frameLocator('iframe').getByRole('heading',{level:1})).toHaveText(before.draft.payload.business.name);
       await preview.goto(origin+'/app/podglad?source=draft');
       await expect(preview.locator('[data-template="power"]')).toHaveAttribute('data-palette',id);
+      await expect(preview.getByRole('heading',{level:1})).toHaveText(before.draft.payload.business.name);
       const after=await rpc(a,'site_get');
       assert.deepEqual(after.draft.payload,{...before.draft.payload,appearance:{variant:'power',color:id}});
       assert.equal(after.site.owner_id,before.site.owner_id);
