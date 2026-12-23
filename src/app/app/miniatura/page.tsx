@@ -1,3 +1,4 @@
+import "@fontsource-variable/manrope";
 import { requireIdentity } from "@/features/auth/identity";
 import { getOwnedSite } from "@/features/sites/server";
 import { validatePage } from "@/page-engine/document";

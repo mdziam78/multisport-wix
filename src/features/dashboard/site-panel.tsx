@@ -29,7 +29,7 @@ export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboa
       </CardContent>
     </Card>
     <div className="min-w-0 space-y-6">
-      <Card><CardHeader><CardTitle>Podgląd wersji roboczej</CardTitle><CardDescription>{page.ok ? "Zapisana treść w rendererze referencyjnym." : "Uzupełnij dokument, aby zobaczyć podgląd."}</CardDescription></CardHeader><CardContent>
+      <Card><CardHeader><CardTitle>Podgląd wersji roboczej</CardTitle><CardDescription>{page.ok ? "Zapisana wersja robocza Twojej strony." : "Uzupełnij dokument, aby zobaczyć podgląd."}</CardDescription></CardHeader><CardContent>
         {page.ok ? <iframe title="Podgląd własnej strony" src="/app/miniatura" sandbox="" loading="lazy" tabIndex={-1} className="pointer-events-none h-80 w-full rounded-md border border-border bg-white" /> : <p className="text-sm text-muted-foreground">Nie wyświetlamy przykładowej strony w miejsce Twoich danych.</p>}
       </CardContent></Card>
       <Card><CardHeader><CardTitle>Kod QR</CardTitle><CardDescription>{publication ? "Publiczny adres strony nie jest jeszcze dostępny." : "Kod QR będzie dostępny po publikacji strony pod publicznym adresem."}</CardDescription></CardHeader></Card>

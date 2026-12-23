@@ -4,6 +4,7 @@ Data: 23.12.2026. Wykonawca: Codex. Status: częściowa realizacja; pełne kryte
 Kontrakt zatwierdzony przez właściciela w rozmowie. [Karta Trello](https://trello.com/c/4RBdcRqw).
 Gałąź `ms-06-01-client-dashboard` od aktualnego `origin/main` `7743839ce064f5d66397e2d0cfd231d66dcc0742`.
 Zatwierdzony dokument `6b0a2cf` włączono przez cherry-pick `955cb03`. Zmieniono wyłącznie zapis statusu akceptacji, bez rozszerzenia zakresu.
+[PR #36](https://github.com/mdziam78/multisport-wix/pull/36). Sprawdzony kod `649e6bd97d72ded12071658784c100d0af71da56`.
 
 ## Zweryfikowane zależności
 
@@ -41,11 +42,16 @@ Właściciel otrzymał pytanie o ewentualne gotowe moduły na innych gałęziach
 | npm run typecheck | exit 0 LOCAL |
 | npm run lint | exit 0 LOCAL |
 | node --experimental-strip-types --test tests/dashboard-model.test.mjs | 4 PASS LOCAL |
-| Pełny build Next/OpenNext i dry-run | w toku |
-| Rzeczywiste Next/Auth/PostgreSQL, dwa konta, Mailpit/PKCE, axe i 360/768/1440 | przygotowany osobny CI; wynik oczekiwany |
+| Pełny build Next/OpenNext i dry-run | exit 0 LOCAL i SUCCESS CI |
+| Rzeczywiste Next/Auth/PostgreSQL, dwa konta, Mailpit/PKCE, axe i 360/768/1440 | 26 kontroli PASS w izolowanym CI, 4 testy logiki PASS |
+| Regresja Auth / landing | 21 / 8 PASS w CI |
 | PREVIEW dashboardu | jeszcze niewdrożone |
 
 CI dashboardu nie korzysta z sekretów ani mocków. Uruchamia izolowany Supabase, faktyczną rejestrację, dostarczenie e-maila Mailpit i wymianę PKCE, a następnie zwykłe sesje A/B i anonimowe żądania w Next. Testuje brak strony i skutków GET, niepełny draft, rzeczywisty podgląd, publikację/zmieniony draft, daty, niezależność klientów, query IDOR, utratę cookies, klawiaturę, dostępność i overflow. Transfer zwykłej sesji do oficjalnego adaptera SSR służy wyłącznie testowi; nie fałszuje tokenów.
+
+CI kodu 649e6bd: [dashboard — 26 kontroli i 4 testy logiki](https://github.com/mdziam78/multisport-wix/actions/runs/51332972492), [Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51332972727), [landing](https://github.com/mdziam78/multisport-wix/actions/runs/51332972473), [PREVIEW build/dry-run](https://github.com/mdziam78/multisport-wix/actions/runs/51332972467) — wszystkie SUCCESS. To izolowane CI, jeszcze nie zdalne wdrożenie dashboardu. Atrybuty i selektory regresji Auth dostosowano do nowego tytułu /app i e-maila w nagłówku, zachowując istniejące sprawdzenia odmowy i logowania.
+
+Pierwszy lokalny dry-run zakończył pakowanie exit 0, ale zgłosił EPERM dla logu poza workspace. Powtórzenie z WRANGLER_LOG_PATH w ignorowanym .cloudflare zakończyło się exit 0 bez tego błędu. Nie zmieniano uprawnień systemu. Po limitowej przerwie automatycznego przeglądu uprawnień wznowiono odczyt CI na polecenie właściciela; nie obchodzono przeglądu.
 
 Zmiana szablonów/palet, działające Dodaj/Edytuj, QR, FREE/PRO, lista/pełna wiadomość i pomiar wizyt nie mogą uzyskać pozytywnych wyników bez brakujących zależności. Nie oznaczać ich jako PASS ani dashboardu jako kompletnego/Odebrane.
 
