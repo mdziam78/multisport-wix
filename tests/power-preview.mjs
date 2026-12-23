@@ -6,6 +6,7 @@ import {runPowerApi} from './power-api.mjs';
 nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const nativeInput=process.argv.includes('--credentials-stdin');
+const balance=process.argv.includes('--balance'), contract=balance?'MS-04-02':'MS-04-01', label=balance?'BALANCE':'POWER';
 if(url!=='https://mqghzirkukunddwlktig.supabase.co'||!key?.startsWith('sb_publishable_')||(!nativeInput&&!process.stdin.isTTY)) throw new Error('Use an interactive Node terminal or the native test dialog for the dedicated PREVIEW project. Never send passwords to chat.');
 async function line(question) {
   const rl=createInterface({input:process.stdin,output:process.stdout});
@@ -29,19 +30,20 @@ async function password(question) {
 const startedAt=new Date().toISOString(),clients=[];let stage='login',report;
 function client(){return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store'})}});}
 try {
-  const credentials=nativeInput?JSON.parse(readFileSync(0,'utf8')):{consent:await line('MS-04-01: controlled synthetic A/B accounts only. Type TEST: ')==='TEST',accounts:[]};
+  const credentials=nativeInput?JSON.parse(readFileSync(0,'utf8')):{consent:await line(`${contract}: controlled synthetic A/B accounts only. Type TEST: `)==='TEST',accounts:[]};
   if(!nativeInput&&credentials.consent) for(const label of ['A','B']) credentials.accounts.push({email:await line(`Test account ${label} email: `),password:await password(`Test account ${label} password (masked, Ctrl+U clears): `)});
   if(credentials.consent!==true||credentials.accounts?.length!==2) throw new Error('Test cancelled');
   for(const entry of credentials.accounts) {
     const sdk=client();const result=await sdk.auth.signInWithPassword({email:entry.email,password:entry.password});entry.password='';
     if(result.error||!result.data.user?.email_confirmed_at||result.data.user.is_anonymous) throw new Error('Normal Auth login failed');clients.push(sdk);
   }
-  stage='appearance-api';const count=await runPowerApi(clients[0],clients[1],client());
-  report={contract:'MS-04-01',status:'passed',environment:'hosted PREVIEW Supabase, ordinary A/B/anon API; no hosted browser claim',startedAt,finishedAt:new Date().toISOString(),count};
+  stage='appearance-api';const count=await runPowerApi(clients[0],clients[1],client(),{variant:balance?'balance':'power'});
+  report={contract,status:'passed',environment:'hosted PREVIEW Supabase, ordinary A/B/anon API; no hosted browser claim',startedAt,finishedAt:new Date().toISOString(),count};
 } catch {
-  report={contract:'MS-04-01',status:'failed',stage,environment:'hosted PREVIEW Supabase',startedAt,finishedAt:new Date().toISOString(),message:'POWER hosted test failed; no credentials, response or assertion diff logged.'};process.exitCode=1;
+  report={contract,status:'failed',stage,environment:'hosted PREVIEW Supabase',startedAt,finishedAt:new Date().toISOString(),message:`${label} hosted test failed; no credentials, response or assertion diff logged.`};process.exitCode=1;
 } finally {
   for(const sdk of clients) await sdk.auth.signOut({scope:'local'});
-  mkdirSync('.cloudflare',{recursive:true});writeFileSync('.cloudflare/power-preview-result.json',JSON.stringify(report,null,2));
-  console.log(`POWER hosted test ${report.status}. Safe summary: .cloudflare/power-preview-result.json`);
+  const path=`.cloudflare/${label.toLowerCase()}-preview-result.json`;
+  mkdirSync('.cloudflare',{recursive:true});writeFileSync(path,JSON.stringify(report,null,2));
+  console.log(`${label} hosted test ${report.status}. Safe summary: ${path}`);
 }

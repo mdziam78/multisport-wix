@@ -5,6 +5,7 @@ import {createClient} from '@supabase/supabase-js';
 import {runDashboardBrowser} from './dashboard-browser.mjs';
 import {runPowerBrowser} from './power-browser.mjs';
 import {runPowerApi} from './power-api.mjs';
+import {runBalanceBrowser} from './balance-browser.mjs';
 
 // Dedicated clean CLI stack only. Never load .env.local or hosted passwords.
 const status=JSON.parse(execFileSync('npx',['--yes','supabase@3.1.0','status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
@@ -46,6 +47,8 @@ try {
     await runDashboardBrowser(a,b,{origin,url,key});
     await runPowerBrowser(a,b,{origin,url,key});
     await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}));
+    await runBalanceBrowser(a,b,{origin,url,key});
+    await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),{variant:'balance'});
   }
   finally {await a.auth.signOut({scope:'local'});await b.auth.signOut({scope:'local'});}
 } finally {try {process.kill(-server.pid,'SIGTERM');}catch{server.kill();}}

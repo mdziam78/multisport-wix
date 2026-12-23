@@ -1,11 +1,11 @@
 # MS-04-02 — Szablon BALANCE, palety i wybór w pulpicie
 
-Wersja 1.0 — PROJEKT DO AKCEPTACJI, 23.12.2026.
+Wersja 1.0 — ZATWIERDZONA do realizacji przez właściciela, 23.12.2026. Nie jest to odbiór implementacji.
 Wykonawca: Codex. Karta: https://trello.com/c/d5QDCpcl.
 Dokumentacja: `docs/etap-04/02-balance/`.
 Gałąź kontraktu: `docs/ms-04-02-balance-contract`. Przyszła gałąź realizacji: `ms-04-02-balance`.
 
-**Wyłącznie projekt kontraktu. Odbiór POWER i polecenie przygotowania kolejnego kontraktu nie są zgodą na implementację BALANCE. Do wyraźnej akceptacji właściciela karta pozostaje „Pomysły”; bez kodu, migracji, zmian danych, testów implementacji i wdrożeń.**
+**Właściciel wyraźnie zatwierdził MS-04-02 v1.0 i kompletną realizację w rozmowie 23.12.2026: „Zatwierdzam kontrakt MS-04-02 v1.0 — Szablon BALANCE, palety i wybór w pulpicie. Przystąp do jego kompletnej realizacji”. Zakres pozostaje bez zmian. Odbiór BALANCE wymaga osobnej decyzji właściciela.**
 
 ## 1. Cel i zależności
 
@@ -69,4 +69,4 @@ Media demonstracyjne wyłącznie z istniejącego zaufanego katalogu i z prawem u
 
 Realizacja na `ms-04-02-balance`, małe commity z ID i bieżące aktualizacje tej karty przy rozpoczęciu, zmianach, blokadzie, PR, deploy i odbiorze. W IMPLEMENTATION.md zapisać palety, sposób integracji, zgodność danych/migracji, wyniki i ograniczenia, SHA/PR/deploy, URL oraz rollback bez usuwania historii i cofania schematu unieważniającego legalnie zapisane dokumenty.
 
-Karta „Do odbioru” dopiero po działającym PREVIEW i dowodach. ACCEPTANCE.md i „Odebrane” dopiero po wyraźnym odbiorze właściciela. Nie rozpoczynać ELITE ani kolejnego kontraktu bez osobnego polecenia. **Przygotowanie tego dokumentu nie upoważnia do implementacji.**
+Karta „Do odbioru” dopiero po działającym PREVIEW i dowodach. ACCEPTANCE.md i „Odebrane” dopiero po wyraźnym odbiorze właściciela. Nie rozpoczynać ELITE ani kolejnego kontraktu bez osobnego polecenia. Zatwierdzenie kontraktu upoważnia wyłącznie do opisanego zakresu BALANCE i chronionego PREVIEW, bez produkcji.
