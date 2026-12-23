@@ -34,7 +34,7 @@ test("Auth: anonimowy /app i dwa oddzielne konteksty", async ({ browser }) => {
     const page = await context.newPage();
     await page.goto("http://localhost:3000/app");
     await expect(page).toHaveURL(/\/logowanie$/);
-    await expect(page.getByRole("heading", { name: "Moje konto" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Moja strona", exact: true })).toHaveCount(0);
   }
   await first.close();
   await second.close();
@@ -46,7 +46,7 @@ test("Auth: serwer odrzuca błędne dane bez JavaScript", async ({ browser }) =>
   await page.goto("/logowanie");
   await page.getByRole("button", { name: "Zaloguj się", exact: true }).click();
   await expect(page.getByText("Wpisz poprawny adres e-mail.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Moje konto" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Moja strona", exact: true })).toHaveCount(0);
   await context.close();
 });
 
@@ -55,7 +55,7 @@ test("Auth: nieprawidłowe cookie nie daje dostępu do konta", async ({ context,
   await context.addCookies([{ name: `sb-${project}-auth-token`, value: "invalid-session", domain: "localhost", path: "/" }]);
   await page.goto("/app");
   await expect(page).toHaveURL(/\/logowanie$/);
-  await expect(page.getByRole("heading", { name: "Moje konto" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Moja strona", exact: true })).toHaveCount(0);
 });
 
 for (const width of [360, 768, 1440]) {

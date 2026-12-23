@@ -1,0 +1,44 @@
+import {execFileSync,spawn} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import {createClient} from '@supabase/supabase-js';
+import {runDashboardBrowser} from './dashboard-browser.mjs';
+
+// Dedicated clean CLI stack only. Never load .env.local or hosted passwords.
+const status=JSON.parse(execFileSync('npx',['--yes','supabase@3.1.0','status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
+const key=status.PUBLISHABLE_KEY??status.ANON_KEY??status.publishable_key??status.anon_key??status.api?.publishable_key??status.api?.anon_key;
+assert.ok(key,'Missing isolated publishable key');
+const url='http://127.0.0.1:54321', origin='http://localhost:3000';
+async function identity(label) {
+  const jar=new Map();
+  const sdk=createClient(url,key,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storage:{getItem:k=>jar.get(k)??null,setItem:(k,v)=>jar.set(k,v),removeItem:k=>jar.delete(k)}}});
+  const email=`dashboard-${label}-${crypto.randomUUID()}@example.test`, password=`Dashboard-${crypto.randomUUID()}!`;
+  const signup=await sdk.auth.signUp({email,password,options:{emailRedirectTo:origin+'/auth/confirm'}});
+  assert.ok(!signup.error,'Dashboard isolated signup failed'); assert.equal(signup.data.session,null);
+  let html;
+  for(let i=0;i<45;i++) {
+    const messages=await (await fetch('http://127.0.0.1:54324/api/v1/messages')).json();
+    const message=messages.messages?.find(m=>m.To?.some(t=>t.Address===email));
+    if(message) {html=(await (await fetch(`http://127.0.0.1:54324/api/v1/message/${message.ID}`)).json()).HTML;break;}
+    await delay(1000);
+  }
+  assert.ok(html,'Dashboard real confirmation email was not delivered');
+  const link=[...html.matchAll(/href="([^"]+)"/g)].map(m=>new URL(m[1].replaceAll('&amp;','&'))).find(u=>u.origin===url&&u.pathname==='/auth/v1/verify'&&u.searchParams.get('type')==='signup');
+  assert.ok(link,'Dashboard missing confirmation link');
+  const verified=await fetch(link,{redirect:'manual'}), destination=new URL(verified.headers.get('location'));
+  assert.equal(destination.origin,origin);
+  const code=destination.searchParams.get('code'); assert.ok(code);
+  const exchanged=await sdk.auth.exchangeCodeForSession(code); assert.ok(!exchanged.error,'Dashboard PKCE exchange failed');
+  assert.ok((await sdk.auth.getUser()).data.user?.email_confirmed_at); return sdk;
+}
+const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key};delete env.APP_ENV;
+execFileSync('npm',['run','build'],{stdio:'inherit',env});
+const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port','3000'],{stdio:'ignore',env,detached:true});
+try {
+  let ready=false;
+  for(let i=0;i<60;i++) {try {if((await fetch(origin+'/logowanie')).ok){ready=true;break;}}catch{} await delay(1000);}
+  assert.ok(ready,'Dashboard Next did not start');
+  const a=await identity('a'),b=await identity('b');
+  try {await runDashboardBrowser(a,b,{origin,url,key});}
+  finally {await a.auth.signOut({scope:'local'});await b.auth.signOut({scope:'local'});}
+} finally {try {process.kill(-server.pid,'SIGTERM');}catch{server.kill();}}

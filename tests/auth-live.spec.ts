@@ -75,7 +75,7 @@ test("Auth LIVE: rejestracja, potwierdzenie, sesje, wylogowanie i reset", async 
     await emailLink(a, "signup", "/app");
     const response = await a.reload();
     expect(response?.headers()["cache-control"]).toContain("no-store");
-    expect((await a.locator("main").textContent())?.includes(email)).toBe(true);
+    expect((await a.locator("header").textContent())?.includes(email)).toBe(true);
     await a.goto("/logowanie"); await at(a, "/app");
     await a.goto("/rejestracja"); await at(a, "/app");
     await b.goto("/app"); await at(b, "/logowanie");
