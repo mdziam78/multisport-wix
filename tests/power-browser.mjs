@@ -24,6 +24,9 @@ export async function runPowerBrowser(a,b,{origin,url,key,empty=false}) {
     assert.ok(before?.draft.payload.business.name.startsWith('MS-06-01 '));
     assert.deepEqual(await pa.getByLabel('Szablon',{exact:true}).locator('option:not([disabled])').allTextContents(),['POWER']);
     await pa.getByLabel('Szablon',{exact:true}).selectOption('power');await pa.getByLabel('Niebieski',{exact:true}).check();
+    await pa.getByLabel('Niebieski',{exact:true}).focus();await pa.keyboard.press('ArrowRight');
+    await expect(pa.getByLabel('Fiolet',{exact:true})).toBeChecked();
+    await pa.keyboard.press('ArrowLeft');await expect(pa.getByLabel('Niebieski',{exact:true})).toBeChecked();
     await expect(pa.getByText('Niezapisane ustawienia. Zapisz wygląd, aby zaktualizować podgląd.',{exact:true})).toBeVisible();
     assert.deepEqual(await rpc(a,'site_get'),before);count++;
     const preview=await ca.newPage();
