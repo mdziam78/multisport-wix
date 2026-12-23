@@ -8,6 +8,16 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
   const browser = await chromium.launch();
   const contexts = [];
   let count = 0;
+  async function accessibility(page, label) {
+    for (const width of [360,768,1440]) {
+      await page.setViewportSize({width,height:1000}); await page.reload();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),false,`${label} overflow at ${width}`);
+      // Sandboxed thumbnail is tested separately as a top-level authenticated
+      // route; axe cannot inspect its intentionally opaque frame origin.
+      const axe = await new AxeBuilder({page}).exclude('iframe').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+      assert.equal(axe.violations.length,0,`${label} axe at ${width}`); count++;
+    }
+  }
   async function rpc(sdk, name, args = {}) {
     const result = await sdk.rpc(name, args);
     assert.ok(!result.error, `Dashboard test RPC ${name} failed`);
@@ -37,6 +47,7 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     await expect(pa.getByRole('heading', { name:'Nie masz jeszcze strony' })).toBeVisible();
     await expect(pa.getByRole('button', { name:'Dodaj stronę', exact:true })).toBeDisabled();
     assert.equal(await rpc(a,'site_get'),null); count++;
+    await accessibility(pa,'Empty dashboard');
     const navigation = pa.getByRole('navigation', { name:'Pulpit klienta' });
     assert.deepEqual(await navigation.getByRole('link').allTextContents(), ['Moja strona','Kontakty z witryny']);
     await expect(navigation.getByRole('link', {name:'Moja strona',exact:true})).toHaveAttribute('aria-current','page'); count++;
@@ -44,6 +55,7 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     await expect(pa.getByRole('heading',{name:'Kontakty nie są jeszcze podłączone'})).toBeVisible();
     await expect(pa.getByText('Nie masz jeszcze kontaktów z witryny',{exact:true})).toHaveCount(0);
     assert.equal(await rpc(a,'site_get'),null); count++;
+    await accessibility(pa,'Unavailable contacts');
     const siteB = await rpc(b,'site_create');
     let bOwned = await rpc(b,'site_get');
     const docB = structuredClone(minimalExample); docB.business.name = 'MS-06-01 konto B';
@@ -62,13 +74,9 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     await expect(pa.getByText('Nie opublikowano',{exact:true})).toBeVisible();
     await expect(pa.locator('time')).toHaveAttribute('datetime',siteA.created_at);
     await expect(pa.frameLocator('iframe').getByRole('heading',{level:1})).toHaveText(docA.business.name); count++;
-    for (const width of [360,768,1440]) {
-      await pa.setViewportSize({width,height:1000}); await pa.reload();
-      assert.equal(await pa.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),false,`Dashboard overflow at ${width}`);
-      const axe = await new AxeBuilder({page:pa}).exclude('iframe').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
-      assert.equal(axe.violations.length,0,`Dashboard axe at ${width}`);
-      count++;
-    }
+    await accessibility(pa,'Draft dashboard');
+    await pa.goto(origin + '/app/miniatura');
+    await accessibility(pa,'Own thumbnail');
     await pa.keyboard.press('Control+Home');
     await pa.goto(origin + '/app'); await pa.keyboard.press('Tab'); await pa.keyboard.press('Enter');
     await expect(pa.locator('#pulpit')).toBeFocused(); count++;
