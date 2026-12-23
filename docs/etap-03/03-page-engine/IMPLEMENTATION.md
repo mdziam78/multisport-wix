@@ -1,6 +1,6 @@
 # MS-03-03 — realizacja silnika i walidacji dokumentu
 
-Data: 23.12.2026. Wykonawca: Codex. Status: ZREALIZOWANE — do odbioru właściciela. Bez formalnego odbioru.
+Data: 23.12.2026. Wykonawca: Codex. Status: DO POPRAWY — właściciel nie potwierdził odbioru. Poniżej historyczny raport wykonanej wersji i testów; porównanie z projektem i niezatwierdzony plan poprawek w [REVIEW.md](REVIEW.md). Implementacja poprawek wstrzymana do akceptacji.
 Kontrakt v1.0 zaakceptowany w rozmowie. [Karta Trello](https://trello.com/c/yKME5EPs).
 Gałąź `ms-03-03-page-engine`, [PR #33](https://github.com/mdziam78/multisport-wix/pull/33).
 Projekt dokumentacji #32 zastąpiony implementacją, bez zmiany zaakceptowanego zakresu.
