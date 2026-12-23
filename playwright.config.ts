@@ -1,15 +1,17 @@
 import { defineConfig } from "@playwright/test";
 
+const hosted = process.env.PLAYWRIGHT_PREVIEW === '1';
+
 export default defineConfig({
   testDir: "./tests",
-  testIgnore: ["**/auth-live.spec.ts", "**/sites-validation.test.mjs"],
+  testIgnore: ["**/auth-live.spec.ts", "**/sites-validation.test.mjs", "**/page-validation.test.mjs"],
   timeout: 60000,
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: hosted ? 'https://multisport-wix-preview.mdziam.workers.dev' : "http://localhost:3000",
     browserName: "chromium",
-    trace: "retain-on-failure",
+    trace: hosted ? 'off' : "retain-on-failure",
   },
   reporter: "list",
 });

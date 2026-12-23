@@ -4,9 +4,11 @@ on:
     branches: [main]
     paths:
       - "src/features/sites/**"
+      - "src/page-engine/**"
       - "src/lib/supabase/**"
       - "supabase/**"
       - "tests/sites*"
+      - "tests/page*"
       - ".github/workflows/sites-data.yml"
   workflow_dispatch:
 permissions:
@@ -25,6 +27,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --experimental-strip-types --test tests/sites-validation.test.mjs
+      - run: node scripts/generate-page-validation.mjs --check
+      - run: node --experimental-strip-types --test tests/page-validation.test.mjs
+      - run: npx playwright install --with-deps chromium
       - name: Start clean isolated Supabase, confirmation enabled
         shell: bash
         run: |

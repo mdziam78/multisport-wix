@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { runSiteSuite } from "./sites-api.mjs";
+import { runPageCorpus } from './page-api.mjs';
+import { runPrivatePageBrowser } from './page-browser.mjs';
 
 // Only an isolated CLI stack. Never load .env.local or use hosted credentials.
 const origin="http://127.0.0.1:54321";
@@ -42,7 +44,11 @@ async function confirmedIdentity(label){
 try{
   const a=await confirmedIdentity("a"), b=await confirmedIdentity("b");
   const anon=createClient(origin,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  const browserOptions={origin:process.env.PAGE_BROWSER_ORIGIN,url:origin,key};
+  await runPrivatePageBrowser(a,b,{...browserOptions,phase:'empty'});
   const result=await runSiteSuite(a,b,anon);
+  await runPageCorpus(a,anon);
+  await runPrivatePageBrowser(a,b,browserOptions);
   console.log(`Sites isolated API: ${result.count} groups passed (real Auth, email and PostgreSQL)`);
   await a.auth.signOut({scope:"local"}); await b.auth.signOut({scope:"local"});
 }catch(error){

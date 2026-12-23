@@ -3,6 +3,8 @@ import nextEnv from "@next/env";
 import { createInterface, emitKeypressEvents } from "node:readline";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { runSiteSuite } from "./sites-api.mjs";
+import { runPageCorpus } from './page-api.mjs';
+import { runPrivatePageBrowser } from './page-browser.mjs';
 
 nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -34,8 +36,9 @@ function client(){return createClient(url,key,{auth:{persistSession:false,autoRe
 const startedAt=new Date().toISOString();
 const clients=[];
 let report;
+let stage='login';
 try{
-  console.log("MS-03-02: dedicated hosted PREVIEW. Two different confirmed synthetic accounts only.");
+  console.log("MS-03-03: dedicated hosted PREVIEW Supabase. Two different confirmed synthetic accounts only.");
   console.log("The suite creates/edits their test sites and withdraws its publication. No customers or production.");
   if(await line("Type TEST to continue: ")!=="TEST") throw new Error("Test cancelled");
   for(const label of ["A","B"]){
@@ -46,8 +49,17 @@ try{
     if(result.error) throw new Error(`Account ${label}: normal Auth login failed (${result.error.code??"unknown"}).`);
     clients.push(sdk);
   }
+  const browserOptions={origin:'http://localhost:3000',url,key};
+  const initial=await clients[0].rpc('site_get');
+  stage='legacy-browser';
+  if(initial.data?.draft.payload._test==='MS-03-02') await runPrivatePageBrowser(clients[0],clients[1],{...browserOptions,phase:'legacy'});
+  stage='site-suite';
   const result=await runSiteSuite(clients[0],clients[1],client());
-  report={status:"passed",environment:"hosted PREVIEW Supabase",startedAt,finishedAt:new Date().toISOString(),count:result.count,checks:result.checks};
+  stage='page-corpus';
+  const corpusCount=await runPageCorpus(clients[0],client());
+  stage='private-browser';
+  const privateBrowser=await runPrivatePageBrowser(clients[0],clients[1],browserOptions);
+  report={contract:'MS-03-03',status:"passed",environment:"hosted PREVIEW Supabase; private UI on LOCAL Next using real hosted sessions",startedAt,finishedAt:new Date().toISOString(),count:result.count,checks:result.checks,corpusCount,privateBrowserChecks:privateBrowser.count};
 }catch(error){
   // AssertionError may include a document/identifier diff. Report only known
   // generic prefixes, never the full exception, stack, session or response.
@@ -56,7 +68,7 @@ try{
     ?? raw.match(/^Account [AB]: normal Auth login failed \([A-Za-z0-9_]+\)\./)?.[0]
     ?? (raw==="Test cancelled"?raw:"Hosted sites assertion failed; no response data logged.");
   console.error(message);
-  report={status:"failed",environment:"hosted PREVIEW Supabase",startedAt,finishedAt:new Date().toISOString(),message};
+  report={contract:'MS-03-03',status:"failed",stage,environment:"hosted PREVIEW Supabase",startedAt,finishedAt:new Date().toISOString(),message};
   process.exitCode=1;
 }finally{
   for(const sdk of clients) await sdk.auth.signOut({scope:"local"});

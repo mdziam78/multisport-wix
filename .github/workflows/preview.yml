@@ -47,3 +47,13 @@ jobs:
         env:
           PREVIEW_ACCESS_CLIENT_ID: ${{ secrets.PREVIEW_ACCESS_CLIENT_ID }}
           PREVIEW_ACCESS_CLIENT_SECRET: ${{ secrets.PREVIEW_ACCESS_CLIENT_SECRET }}
+      - name: Install browser for real hosted page engine verification
+        if: github.event_name != 'pull_request'
+        run: npx playwright install --with-deps chromium
+      - name: Verify hosted renderer, responsive layouts and anonymous boundary
+        if: github.event_name != 'pull_request'
+        run: npx playwright test tests/page-engine.spec.ts
+        env:
+          PLAYWRIGHT_PREVIEW: '1'
+          PREVIEW_ACCESS_CLIENT_ID: ${{ secrets.PREVIEW_ACCESS_CLIENT_ID }}
+          PREVIEW_ACCESS_CLIENT_SECRET: ${{ secrets.PREVIEW_ACCESS_CLIENT_SECRET }}

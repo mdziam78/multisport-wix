@@ -1,0 +1,41 @@
+name: Page engine UI
+on:
+  pull_request:
+    branches: [main]
+    paths: ['src/page-engine/**', 'src/app/page-engine/**', 'src/app/app/podglad/**', 'public/page-engine-media/**', 'tests/page*', 'scripts/generate-page-validation.mjs', 'package-lock.json', '.github/workflows/page-engine.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  page-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_ENV: preview
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.19.0'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Real Next renderer, accessibility and landing regression (Auth runs in its LOCAL workflow)
+        shell: bash
+        run: |
+          mkdir -p .cloudflare
+          npm run start -- --hostname 127.0.0.1 --port 3000 > .cloudflare/page-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://localhost:3000/page-engine > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/page-engine > /dev/null
+          npm run test:ui -- tests/page-engine.spec.ts tests/landing-regression.spec.ts tests/landing-template-studio.spec.ts
