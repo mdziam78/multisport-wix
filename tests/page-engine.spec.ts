@@ -1,5 +1,18 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+test.beforeEach(async({context})=>{
+  if(process.env.PLAYWRIGHT_PREVIEW!=='1') return;
+  const id=process.env.PREVIEW_ACCESS_CLIENT_ID, secret=process.env.PREVIEW_ACCESS_CLIENT_SECRET;
+  if(!id||!secret) throw new Error('Missing configured PREVIEW Access credentials');
+  // Credentials only go to the exact protected host. No trace/session files.
+  await context.route('**/*',route=>{
+    const headers={...route.request().headers()};
+    if(new URL(route.request().url()).origin==='https://multisport-wix-preview.mdziam.workers.dev') {
+      headers['CF-Access-Client-Id']=id;headers['CF-Access-Client-Secret']=secret;
+    }
+    return route.continue({headers});
+  });
+});
 for (const width of [360,768,1440]) for (const example of ['minimal','full']) {
   test(`Page engine ${example} ${width}px`, async ({page})=>{
     await page.setViewportSize({width,height:1000});

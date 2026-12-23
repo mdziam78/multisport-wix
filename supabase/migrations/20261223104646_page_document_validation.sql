@@ -35,6 +35,8 @@ begin
   elsif new.active_publication_id is not null then
     select payload into v_payload from site_data.site_publications
       where site_id=new.id and id=new.active_publication_id;
+    -- Let the existing composite FK reject a missing/cross-site reference.
+    if not found then return new; end if;
     if not site_data.page_valid(v_payload,'published') then
       raise exception using errcode='22023', message='site_invalid_publication';
     end if;
