@@ -3,11 +3,11 @@
 const ucs2length = value => Array.from(value).length;
 "use strict";
 export const draft = validate10;
-const schema11 = {"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"properties":{"schemaVersion":{"const":1},"business":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1,"maxLength":100,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"summary":{"type":"string","minLength":1,"maxLength":500,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}},"about":{"type":"string","minLength":0,"maxLength":3000,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"services":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1,"maxLength":100,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"description":{"type":"string","minLength":1,"maxLength":1000,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}}},"hero":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":1,"maxLength":200,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}},"logo":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":0,"maxLength":200,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}},"gallery":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":1,"maxLength":200,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}}},"contact":{"type":"object","additionalProperties":false,"properties":{"email":{"type":"string","minLength":1,"maxLength":254,"pattern":"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"phone":{"type":"string","minLength":1,"maxLength":32,"pattern":"^\\+?[0-9][0-9 ()-]{4,30}[0-9]$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"website":{"type":"string","minLength":1,"maxLength":2048,"pattern":"^https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?:/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"area":{"type":"string","minLength":0,"maxLength":300,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}},"pricing":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"serviceIndex":{"type":"integer","minimum":0,"maximum":5},"amount":{"type":"integer","minimum":0,"maximum":100000000},"currency":{"const":"PLN"},"unit":{"type":"string","minLength":0,"maxLength":50,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}}},"appearance":{"type":"object","additionalProperties":false,"properties":{"variant":{"const":"reference"},"color":{"enum":["energy"]}}}}};
+const schema11 = {"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"properties":{"schemaVersion":{"const":1},"business":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1,"maxLength":100,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"summary":{"type":"string","minLength":1,"maxLength":500,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}},"about":{"type":"string","minLength":0,"maxLength":3000,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"services":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1,"maxLength":100,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"description":{"type":"string","minLength":1,"maxLength":1000,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}}},"hero":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":1,"maxLength":200,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}},"logo":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":0,"maxLength":200,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}},"gallery":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":1,"maxLength":200,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}}},"contact":{"type":"object","additionalProperties":false,"properties":{"email":{"type":"string","minLength":1,"maxLength":254,"pattern":"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"phone":{"type":"string","minLength":1,"maxLength":32,"pattern":"^\\+?[0-9][0-9 ()-]{4,30}[0-9]$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"website":{"type":"string","minLength":1,"maxLength":2048,"pattern":"^https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?:/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"area":{"type":"string","minLength":0,"maxLength":300,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}},"pricing":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"serviceIndex":{"type":"integer","minimum":0,"maximum":5},"amount":{"type":"integer","minimum":0,"maximum":100000000},"currency":{"const":"PLN"},"unit":{"type":"string","minLength":0,"maxLength":50,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}}}},"appearance":{"type":"object","additionalProperties":false,"properties":{"variant":{"const":"reference"},"color":{"enum":["energy"]}}}}};
 const func2 = Object.prototype.hasOwnProperty;
 const func3 = ucs2length;
 const pattern0 = new RegExp("[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]", "u");
-const pattern1 = new RegExp("[^\\s]", "u");
+const pattern1 = new RegExp("[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]", "u");
 const pattern15 = new RegExp("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$", "u");
 const pattern17 = new RegExp("^\\+?[0-9][0-9 ()-]{4,30}[0-9]$", "u");
 const pattern19 = new RegExp("^https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?:/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$", "u");
@@ -115,7 +115,7 @@ vErrors.push(err6);
 errors++;
 }
 if(!pattern1.test(data2)){
-const err7 = {instancePath:instancePath+"/business/name",schemaPath:"#/properties/business/properties/name/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err7 = {instancePath:instancePath+"/business/name",schemaPath:"#/properties/business/properties/name/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -196,7 +196,7 @@ vErrors.push(err12);
 errors++;
 }
 if(!pattern1.test(data3)){
-const err13 = {instancePath:instancePath+"/business/summary",schemaPath:"#/properties/business/properties/summary/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err13 = {instancePath:instancePath+"/business/summary",schemaPath:"#/properties/business/properties/summary/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -389,7 +389,7 @@ vErrors.push(err26);
 errors++;
 }
 if(!pattern1.test(data7)){
-const err27 = {instancePath:instancePath+"/services/" + i0+"/name",schemaPath:"#/properties/services/items/properties/name/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err27 = {instancePath:instancePath+"/services/" + i0+"/name",schemaPath:"#/properties/services/items/properties/name/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -470,7 +470,7 @@ vErrors.push(err32);
 errors++;
 }
 if(!pattern1.test(data8)){
-const err33 = {instancePath:instancePath+"/services/" + i0+"/description",schemaPath:"#/properties/services/items/properties/description/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err33 = {instancePath:instancePath+"/services/" + i0+"/description",schemaPath:"#/properties/services/items/properties/description/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err33];
 }
@@ -602,7 +602,7 @@ vErrors.push(err42);
 errors++;
 }
 if(!pattern1.test(data11)){
-const err43 = {instancePath:instancePath+"/hero/alt",schemaPath:"#/properties/hero/properties/alt/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err43 = {instancePath:instancePath+"/hero/alt",schemaPath:"#/properties/hero/properties/alt/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err43];
 }
@@ -846,7 +846,7 @@ vErrors.push(err60);
 errors++;
 }
 if(!pattern1.test(data18)){
-const err61 = {instancePath:instancePath+"/gallery/" + i1+"/alt",schemaPath:"#/properties/gallery/items/properties/alt/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err61 = {instancePath:instancePath+"/gallery/" + i1+"/alt",schemaPath:"#/properties/gallery/items/properties/alt/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err61];
 }
@@ -1505,7 +1505,7 @@ return errors === 0;
 }
 
 export const published = validate11;
-const schema12 = {"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"properties":{"schemaVersion":{"const":1},"business":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1,"maxLength":100,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"summary":{"type":"string","minLength":1,"maxLength":500,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["name","summary"]},"about":{"type":"string","minLength":0,"maxLength":3000,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"services":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1,"maxLength":100,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"description":{"type":"string","minLength":1,"maxLength":1000,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["name","description"]}},"hero":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":1,"maxLength":200,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["asset","alt"]},"logo":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":0,"maxLength":200,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["asset","alt"]},"gallery":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":1,"maxLength":200,"pattern":"[^\\s]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["asset","alt"]}},"contact":{"type":"object","additionalProperties":false,"properties":{"email":{"type":"string","minLength":1,"maxLength":254,"pattern":"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"phone":{"type":"string","minLength":1,"maxLength":32,"pattern":"^\\+?[0-9][0-9 ()-]{4,30}[0-9]$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"website":{"type":"string","minLength":1,"maxLength":2048,"pattern":"^https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?:/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"area":{"type":"string","minLength":0,"maxLength":300,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":[],"anyOf":[{"required":["email"]},{"required":["phone"]},{"required":["website"]}]},"pricing":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"serviceIndex":{"type":"integer","minimum":0,"maximum":5},"amount":{"type":"integer","minimum":0,"maximum":100000000},"currency":{"const":"PLN"},"unit":{"type":"string","minLength":0,"maxLength":50,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["serviceIndex","amount","currency"]}},"appearance":{"type":"object","additionalProperties":false,"properties":{"variant":{"const":"reference"},"color":{"enum":["energy"]}},"required":["variant","color"]}},"required":["schemaVersion","business","services","hero","contact","appearance"]};
+const schema12 = {"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"properties":{"schemaVersion":{"const":1},"business":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1,"maxLength":100,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"summary":{"type":"string","minLength":1,"maxLength":500,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["name","summary"]},"about":{"type":"string","minLength":0,"maxLength":3000,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"services":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1,"maxLength":100,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"description":{"type":"string","minLength":1,"maxLength":1000,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["name","description"]}},"hero":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":1,"maxLength":200,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["asset","alt"]},"logo":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":0,"maxLength":200,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["asset","alt"]},"gallery":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"asset":{"enum":["demo-gym-v1"]},"alt":{"type":"string","minLength":1,"maxLength":200,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["asset","alt"]}},"contact":{"type":"object","additionalProperties":false,"properties":{"email":{"type":"string","minLength":1,"maxLength":254,"pattern":"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"phone":{"type":"string","minLength":1,"maxLength":32,"pattern":"^\\+?[0-9][0-9 ()-]{4,30}[0-9]$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"website":{"type":"string","minLength":1,"maxLength":2048,"pattern":"^https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?:/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}},"area":{"type":"string","minLength":0,"maxLength":300,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":[],"anyOf":[{"required":["email"]},{"required":["phone"]},{"required":["website"]}]},"pricing":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"serviceIndex":{"type":"integer","minimum":0,"maximum":5},"amount":{"type":"integer","minimum":0,"maximum":100000000},"currency":{"const":"PLN"},"unit":{"type":"string","minLength":0,"maxLength":50,"not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]"}}},"required":["serviceIndex","amount","currency"]}},"appearance":{"type":"object","additionalProperties":false,"properties":{"variant":{"const":"reference"},"color":{"enum":["energy"]}},"required":["variant","color"]}},"required":["schemaVersion","business","services","hero","contact","appearance"]};
 
 function validate11(data, {instancePath="", parentData, parentDataProperty, rootData=data}={}){
 let vErrors = null;
@@ -1690,7 +1690,7 @@ vErrors.push(err14);
 errors++;
 }
 if(!pattern1.test(data2)){
-const err15 = {instancePath:instancePath+"/business/name",schemaPath:"#/properties/business/properties/name/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err15 = {instancePath:instancePath+"/business/name",schemaPath:"#/properties/business/properties/name/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -1771,7 +1771,7 @@ vErrors.push(err20);
 errors++;
 }
 if(!pattern1.test(data3)){
-const err21 = {instancePath:instancePath+"/business/summary",schemaPath:"#/properties/business/properties/summary/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err21 = {instancePath:instancePath+"/business/summary",schemaPath:"#/properties/business/properties/summary/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err21];
 }
@@ -1994,7 +1994,7 @@ vErrors.push(err37);
 errors++;
 }
 if(!pattern1.test(data7)){
-const err38 = {instancePath:instancePath+"/services/" + i0+"/name",schemaPath:"#/properties/services/items/properties/name/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err38 = {instancePath:instancePath+"/services/" + i0+"/name",schemaPath:"#/properties/services/items/properties/name/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err38];
 }
@@ -2075,7 +2075,7 @@ vErrors.push(err43);
 errors++;
 }
 if(!pattern1.test(data8)){
-const err44 = {instancePath:instancePath+"/services/" + i0+"/description",schemaPath:"#/properties/services/items/properties/description/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err44 = {instancePath:instancePath+"/services/" + i0+"/description",schemaPath:"#/properties/services/items/properties/description/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err44];
 }
@@ -2227,7 +2227,7 @@ vErrors.push(err55);
 errors++;
 }
 if(!pattern1.test(data11)){
-const err56 = {instancePath:instancePath+"/hero/alt",schemaPath:"#/properties/hero/properties/alt/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err56 = {instancePath:instancePath+"/hero/alt",schemaPath:"#/properties/hero/properties/alt/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err56];
 }
@@ -2511,7 +2511,7 @@ vErrors.push(err77);
 errors++;
 }
 if(!pattern1.test(data18)){
-const err78 = {instancePath:instancePath+"/gallery/" + i1+"/alt",schemaPath:"#/properties/gallery/items/properties/alt/pattern",keyword:"pattern",params:{pattern: "[^\\s]"},message:"must match pattern \""+"[^\\s]"+"\""};
+const err78 = {instancePath:instancePath+"/gallery/" + i1+"/alt",schemaPath:"#/properties/gallery/items/properties/alt/pattern",keyword:"pattern",params:{pattern: "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"},message:"must match pattern \""+"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"+"\""};
 if(vErrors === null){
 vErrors = [err78];
 }

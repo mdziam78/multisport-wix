@@ -11,6 +11,8 @@ add('unknown version',p=>p.schemaVersion=2);
 add('unknown field',p=>p.owner_id='private');
 add('legacy',p=>{delete p.schemaVersion;p._test='MS-03-02';});
 add('blank name',p=>p.business.name=' \n\t');
+add('unicode blank NEL',p=>p.business.name='\u0085');
+add('unicode blank BOM',p=>p.business.name='\ufeff');
 add('too long name',p=>p.business.name='a'.repeat(101));
 add('unicode boundary',p=>p.business.name='ą😀'.repeat(50),true,true);
 add('unicode over limit',p=>p.business.name='😀'.repeat(101));

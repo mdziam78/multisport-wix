@@ -5,7 +5,7 @@ export const mediaManifest = {
   assets: { 'demo-gym-v1': { src: '/page-engine-media/gym.jpg', width: 1200, height: 800 } },
 };
 const text = (max, min = 1) => ({ type: 'string', minLength: min, maxLength: max,
-  ...(min ? { pattern: '[^\\s]' } : {}), not: { pattern: '[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]' } });
+  ...(min ? { pattern: '[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]' } : {}), not: { pattern: '[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]' } });
 const object = (properties, required = Object.keys(properties)) => ({ type: 'object', additionalProperties: false, properties, required });
 const image = object({ asset: { enum: Object.keys(mediaManifest.assets) }, alt: text(200) });
 export const publishedSchema = {

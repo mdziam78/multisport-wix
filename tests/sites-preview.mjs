@@ -3,6 +3,8 @@ import nextEnv from "@next/env";
 import { createInterface, emitKeypressEvents } from "node:readline";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { runSiteSuite } from "./sites-api.mjs";
+import { runPageCorpus } from './page-api.mjs';
+import { runPrivatePageBrowser } from './page-browser.mjs';
 
 nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -35,7 +37,7 @@ const startedAt=new Date().toISOString();
 const clients=[];
 let report;
 try{
-  console.log("MS-03-02: dedicated hosted PREVIEW. Two different confirmed synthetic accounts only.");
+  console.log("MS-03-03: dedicated hosted PREVIEW Supabase. Two different confirmed synthetic accounts only.");
   console.log("The suite creates/edits their test sites and withdraws its publication. No customers or production.");
   if(await line("Type TEST to continue: ")!=="TEST") throw new Error("Test cancelled");
   for(const label of ["A","B"]){
@@ -46,8 +48,13 @@ try{
     if(result.error) throw new Error(`Account ${label}: normal Auth login failed (${result.error.code??"unknown"}).`);
     clients.push(sdk);
   }
+  const browserOptions={origin:'http://localhost:3000',url,key};
+  const initial=await clients[0].rpc('site_get');
+  if(initial.data?.draft.payload._test==='MS-03-02') await runPrivatePageBrowser(clients[0],clients[1],{...browserOptions,phase:'legacy'});
   const result=await runSiteSuite(clients[0],clients[1],client());
-  report={status:"passed",environment:"hosted PREVIEW Supabase",startedAt,finishedAt:new Date().toISOString(),count:result.count,checks:result.checks};
+  const corpusCount=await runPageCorpus(clients[0],client());
+  const privateBrowser=await runPrivatePageBrowser(clients[0],clients[1],browserOptions);
+  report={status:"passed",environment:"hosted PREVIEW Supabase; private UI on LOCAL Next using real hosted sessions",startedAt,finishedAt:new Date().toISOString(),count:result.count,checks:result.checks,corpusCount,privateBrowserChecks:privateBrowser.count};
 }catch(error){
   // AssertionError may include a document/identifier diff. Report only known
   // generic prefixes, never the full exception, stack, session or response.
