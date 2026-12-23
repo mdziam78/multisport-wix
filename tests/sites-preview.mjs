@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import nextEnv from "@next/env";
 import { createInterface, emitKeypressEvents } from "node:readline";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync } from 'node:fs';
 import { runSiteSuite } from "./sites-api.mjs";
 import { runPageCorpus } from './page-api.mjs';
 import { runPrivatePageBrowser } from './page-browser.mjs';
@@ -11,7 +12,8 @@ const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 if(!url||!key||new URL(url).origin!=="https://mqghzirkukunddwlktig.supabase.co"||new URL(url).pathname!=="/"||!key.startsWith("sb_publishable_"))
   throw new Error("This test requires the dedicated PREVIEW public configuration.");
-if(!process.stdin.isTTY) throw new Error("Use an interactive local terminal. Never paste passwords into chat.");
+const nativeInput=process.argv.includes('--credentials-stdin');
+if(!process.stdin.isTTY&&!nativeInput) throw new Error("Use the native local test dialog or an interactive terminal. Never paste passwords into chat.");
 
 async function line(question){
   const rl=createInterface({input:process.stdin,output:process.stdout});
@@ -38,14 +40,19 @@ const clients=[];
 let report;
 let stage='login';
 try{
+  // Native helper supplies an anonymous local pipe: no files, environment
+  // variables, arguments, console echo or clipboard contain credentials.
+  const credentials=nativeInput?JSON.parse(readFileSync(0,'utf8')):null;
   console.log("MS-03-03: dedicated hosted PREVIEW Supabase. Two different confirmed synthetic accounts only.");
   console.log("The suite creates/edits their test sites and withdraws its publication. No customers or production.");
-  if(await line("Type TEST to continue: ")!=="TEST") throw new Error("Test cancelled");
-  for(const label of ["A","B"]){
-    const email=await line(`Test account ${label} email: `);
-    let secret=await password(`Test account ${label} password (masked, memory only): `);
+  if(nativeInput?credentials?.consent!==true:await line("Type TEST to continue: ")!=="TEST") throw new Error("Test cancelled");
+  for(const [index,label] of ['A','B'].entries()){
+    const email=nativeInput?credentials.accounts?.[index]?.email:await line(`Test account ${label} email: `);
+    let secret=nativeInput?credentials.accounts?.[index]?.password:await password(`Test account ${label} password (masked, memory only): `);
+    if(typeof email!=='string'||typeof secret!=='string') throw new Error('Test cancelled');
     const sdk=client();
     const result=await sdk.auth.signInWithPassword({email,password:secret});secret="";
+    if(nativeInput) credentials.accounts[index].password='';
     if(result.error) throw new Error(`Account ${label}: normal Auth login failed (${result.error.code??"unknown"}).`);
     clients.push(sdk);
   }
