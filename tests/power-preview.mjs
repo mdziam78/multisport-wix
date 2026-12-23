@@ -1,14 +1,36 @@
 import nextEnv from '@next/env';
 import {createClient} from '@supabase/supabase-js';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {createInterface,emitKeypressEvents} from 'node:readline';
 import {runPowerApi} from './power-api.mjs';
 nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-if(url!=='https://mqghzirkukunddwlktig.supabase.co'||!key?.startsWith('sb_publishable_')||!process.argv.includes('--credentials-stdin')) throw new Error('Use the native test dialog for the dedicated PREVIEW project. Never send passwords to chat.');
+const nativeInput=process.argv.includes('--credentials-stdin');
+if(url!=='https://mqghzirkukunddwlktig.supabase.co'||!key?.startsWith('sb_publishable_')||(!nativeInput&&!process.stdin.isTTY)) throw new Error('Use an interactive Node terminal or the native test dialog for the dedicated PREVIEW project. Never send passwords to chat.');
+async function line(question) {
+  const rl=createInterface({input:process.stdin,output:process.stdout});
+  const value=await new Promise(resolve=>rl.question(question,resolve));rl.close();return value.trim();
+}
+async function password(question) {
+  process.stdout.write(question);emitKeypressEvents(process.stdin);process.stdin.setRawMode(true);process.stdin.resume();
+  return new Promise((resolve,reject)=>{
+    let value='';
+    const finish=()=>{process.stdin.off('keypress',handler);process.stdin.setRawMode(false);process.stdin.pause();process.stdout.write('\n');};
+    const handler=(text,key)=>{
+      if(key?.ctrl&&key.name==='c'){finish();reject(new Error('Test cancelled'));}
+      else if(key?.name==='return'){finish();resolve(value);}
+      else if(key?.ctrl&&key.name==='u'){process.stdout.write('\b \b'.repeat(Array.from(value).length));value='';}
+      else if(key?.name==='backspace'){if(value){value=Array.from(value).slice(0,-1).join('');process.stdout.write('\b \b');}}
+      else if(text&&!key?.ctrl&&!key?.meta&&!text.includes('\u001b')){value+=text;process.stdout.write('*'.repeat(Array.from(text).length));}
+    };
+    process.stdin.on('keypress',handler);
+  });
+}
 const startedAt=new Date().toISOString(),clients=[];let stage='login',report;
 function client(){return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store'})}});}
 try {
-  const credentials=JSON.parse(readFileSync(0,'utf8'));
+  const credentials=nativeInput?JSON.parse(readFileSync(0,'utf8')):{consent:await line('MS-04-01: controlled synthetic A/B accounts only. Type TEST: ')==='TEST',accounts:[]};
+  if(!nativeInput&&credentials.consent) for(const label of ['A','B']) credentials.accounts.push({email:await line(`Test account ${label} email: `),password:await password(`Test account ${label} password (masked, Ctrl+U clears): `)});
   if(credentials.consent!==true||credentials.accounts?.length!==2) throw new Error('Test cancelled');
   for(const entry of credentials.accounts) {
     const sdk=client();const result=await sdk.auth.signInWithPassword({email:entry.email,password:entry.password});entry.password='';

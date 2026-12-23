@@ -47,6 +47,8 @@ Ponowny CI 24251bf: [dashboard i POWER](https://github.com/mdziam78/multisport-w
 
 Do hostowanego testu API przygotowano `pwsh -STA -File tests/sites-preview-dialog.ps1 -Suite power`: dwie kontrolowane syntetyczne tożsamości, hasła w natywnych maskowanych polach, anonimowy pipe i pamięć procesu, bez chat/Git/logów. Tryb domyślny starego helpera zachowany; to rozszerzenie narzędzia dla POWER, nie realizacja planu poprawek MS-03-03. Skrypt hosta nie deklaruje prywatnych testów przeglądarki, jeśli wykonuje tylko API.
 
+Lokalne uruchomienie dialogu nie powiodło się: PowerShell 7 nie jest dostępny, a Windows PowerShell blokuje wykonywanie plików .ps1 (efektywna domyślna polityka Restricted, zakresy bez jawnych ustawień). Nie zmieniano ExecutionPolicy ani nie używano Bypass, stdin/Invoke-Expression lub innego wykonania zablokowanego pliku. Niezacommitowane próby zgodności helpera z PowerShell 5 wycofano. Alternatywny standardowy interaktywny test `node --experimental-strip-types tests/power-preview.mjs` nie wykonuje .ps1; hasła maskowane, tylko w pamięci, Ctrl+U czyści pole. Właściciel otrzymał pytanie o dostępność tej ścieżki wprowadzenia danych. Do jej wykonania test hostowanych A/B/anon nie ma wyniku PASS.
+
 Skille Supabase i Cloudflare Workers/Wrangler stosowane zgodnie z istniejącą konfiguracją. Sprawdzono aktualny changelog Supabase i RLS. Nie podnoszono wersji zależności, nie pobierano klucza service_role/secret Supabase.
 
 ## Granice i wycofanie
