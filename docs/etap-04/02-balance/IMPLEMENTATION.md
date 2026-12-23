@@ -13,7 +13,7 @@ Zamknięte palety: Szałwia `sage` (#53745a), Morski `teal` (#236e70), Lawenda `
 
 Katalog appearance rozszerzono o BALANCE i domyślne palety. Formularz przełącza palety lokalnie, resetując do `power/lime` lub `balance/sage`; zapis dopiero po przycisku. Istniejąca Server Action nadal wymaga potwierdzonej sesji, Origin, zamkniętych pól i rewizji, odczytuje własny draft, zmienia tylko appearance oraz używa istniejącego CAS/RLS. Nie wywołuje publikacji i nie tworzy strony przy GET. Miniatura i pełny podgląd używają PageRenderer według zapisanego dokumentu.
 
-`format_version=1` i `schemaVersion:1` bez zmian. `reference/energy`, pięć palet POWER, niepełne drafty i historyczne snapshoty zachowane. Kanoniczny JSON Schema generuje standalone validators i nową addytywną migrację zastępującą wyłącznie prywatną funkcję page_schema. Bez DML, grantów, nowych RPC i zmian RLS. Migracja hosta oczekuje na pozytywne izolowane CI.
+`format_version=1` i `schemaVersion:1` bez zmian. `reference/energy`, pięć palet POWER, niepełne drafty i historyczne snapshoty zachowane. Kanoniczny JSON Schema generuje standalone validators i nową addytywną migrację zastępującą wyłącznie prywatną funkcję page_schema. Bez DML, grantów, nowych RPC i zmian RLS. Migracja `20261223211540_balance_appearance.sql` zastosowana na dedykowanym PREVIEW dopiero po wszystkich 5 pozytywnych CI dla 423973f. CLI wygenerowało plik jako `20261223204725`; po zastosowaniu MCP nadało wersję `20261223211540`, uzgodniono nazwę Git bez zmiany SQL. Ponowny test zgodności kanonicznego schematu PASS.
 
 ## Kontrole — stan roboczy
 
@@ -21,15 +21,23 @@ Katalog appearance rozszerzono o BALANCE i domyślne palety. Formularz przełąc
 | --- | --- |
 | LOCAL typecheck i lint | exit 0 |
 | LOCAL walidacja aplikacji i argumentów | 114 PASS; identyczny schemat migracji |
-| LOCAL UI | w toku; pierwsza próba ujawniła widoczny skip link poza fokusem; poprawiono, bez usuwania asercji |
-| LOCAL Next/OpenNext/dry-run | oczekuje |
-| Izolowane CI / zwykłe sesje A/B/anon | oczekuje |
-| Hostowane API / migracja | oczekuje |
+| LOCAL UI | 63 PASS w pełnym przebiegu + 2 poprawione porównania PASS przy ponowieniu; łącznie 33 BALANCE, 16 POWER, 8 renderer, 8 landing |
+| LOCAL Next/OpenNext/dry-run | exit 0; poza LOCAL/PREVIEW katalogi BALANCE i POWER zwracają 404 |
+| Izolowane CI / zwykłe sesje A/B/anon | wszystkie 5 CI dla 423973f SUCCESS; wyniki niżej |
+| Hostowane API / migracja | migracja zweryfikowana; zwykłe A/B/anon oczekują na lokalne wpisanie danych przez właściciela |
 | Hostowane UI / dokładny SHA | oczekuje, brak nowego deploya |
 
 Korpus wspólny JS/PostgreSQL rozszerzony o każdą legalną paletę BALANCE, nielegalne pary POWER/BALANCE/reference, nieznane identyfikatory, częściowe appearance i dodatkowy CSS. Testy formularzy obejmują POWER → BALANCE → POWER, reset domyślnych bez zapisu, pięć zapisów/odświeżeń/miniatur/full preview, niezmienność treści, historii i aktywnego snapshotu, konflikt, niedozwolone pola/pary i Origin. Snapshot BALANCE po jawnej operacji istniejącego API zachowuje wygląd po powrocie draftu do POWER. Te testy publikacji uruchamiają się tylko na izolowanych danych CI.
 
 Przed zmianami potwierdzono dedykowany projekt Supabase ACTIVE_HEALTHY i 5 migracji zgodnych z Git; 2 strony, 2 drafty, 22 snapshoty, 0 aktywnych; wszystkie trzy tabele RLS/FORCE RLS. Advisors: wyłącznie zastane Leaked Password Protection. To metadane administracyjne, nie dowód izolacji zwykłych sesji.
+
+Pierwszy CI `5467da0` zatrzymano na błędzie TS2345 w nowym teście porównawczym. Poprawka `423973f` dodaje jawne sprawdzenie obecności elementów DOM. Lokalny test porównania początkowo porównywał także dodatkowe stałe etykiety sekcji POWER; doprecyzowano porównanie pól dokumentu, zachowując nazwy, opisy, ceny, media i kontakty. Dwa testy ponowione pozytywnie. Błąd ukrycia skip linku BALANCE poprawiono bez usuwania asercji; 30 układów ma pozytywne axe, kontrast, fokus i overflow. Zrzuty desktop/mobile obejrzano.
+
+Po zielonym model/RLS podjęto próbę addytywnej migracji hosta, gdy UI i dashboard jeszcze instalowały Chromium. Automatyczny przegląd odrzucił operację ze względu na niezakończony pełny komplet wymaganych kontroli. Migracja nie została wykonana; bez obejścia i bez zmiany hosta. Kolejna próba dopiero po wszystkich pozytywnych kontrolach. Dostęp hosta przeglądarki przez CUA jest niedostępny; brak dowodu prywatnego hostowanego UI.
+
+CI `423973f`: [build](https://github.com/mdziam78/multisport-wix/actions/runs/51436660771), [21 Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51436660868), [model/RLS](https://github.com/mdziam78/multisport-wix/actions/runs/51436660774), [65 UI](https://github.com/mdziam78/multisport-wix/actions/runs/51436660917) oraz [dashboard](https://github.com/mdziam78/multisport-wix/actions/runs/51436660757) SUCCESS. Model: 114 walidacji aplikacji/argumentów, 110 przypadków wspólnego korpusu przez rzeczywiste RPC draft/publish, 9 grup API, prywatny renderer A/B i 27 pgTAP. Dashboard: 4 testy logiki, 26 regresji, brak strony bez zapisu, POWER 11 formularzy/14 API, BALANCE 18 formularzy/18 API A/B/anon. Pierwsze próby UI oraz dashboardu zatrzymano podczas bardzo wolnego pobierania fontów z azure.archive.ubuntu.com, przed testami aplikacji. Ponowiony ten sam workflow UI na świeżym runnerze zainstalował Chromium w 16 s i wykonał 65 PASS. Dashboard ponowiono tą samą drogą; bez zmiany kodu/testów, konfiguracji runnerów lub asercji.
+
+Po zastosowaniu migracji nadal 2 strony, 2 drafty, 22 snapshoty i 0 aktywnych; trzy tabele RLS/FORCE RLS. Właściciele i tryby page_schema/page_valid (postgres, invoker) oraz save_draft (ms_site_owner, definer) zachowane. BALANCE/sage true, BALANCE/lime false, POWER/blue i reference/energy true. Advisors bez nowej uwagi: zastane Leaked Password Protection. Nie deklaruje się na tej podstawie izolacji zwykłych hostowanych sesji. Interaktywny `node --experimental-strip-types tests/power-preview.mjs --balance` uruchomiono w lokalnym terminalu; dane wpisuje właściciel, wyłącznie w pamięci, bez czatu/Git/logów. Tryb domyślny helpera POWER zachowany. Wynik hostowanego API jest nadal oczekiwany, nie PASS.
 
 Zastosowano skille Supabase, Cloudflare Workers best practices i Wrangler. Sprawdzono [changelog Supabase](https://supabase.com/changelog.md), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) i [OpenNext na Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/). Zachowano wersje zależności i istniejące środowisko PREVIEW.
 
