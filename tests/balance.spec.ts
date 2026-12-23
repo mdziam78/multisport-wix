@@ -54,7 +54,11 @@ for(const example of ['full','minimal']) test(`Both templates preserve the same 
       images:[...n.querySelectorAll('img')].map(e=>({src:e.getAttribute('src'),alt:e.alt})),
       contacts:[...n.querySelectorAll('a[href^="mailto:"],a[href^="tel:"],a[target="_blank"]')].map(e=>e.getAttribute('href')),
     })));
-    layouts.push(await root.evaluate(n=>({font:getComputedStyle(n.querySelector('h1')).fontFamily,background:getComputedStyle(n).backgroundColor,offerColumns:getComputedStyle(n.querySelector('section[id$="offer"] ul')).display})));
+    layouts.push(await root.evaluate(n=>{
+      const title=n.querySelector('h1'), offer=n.querySelector('section[id$="offer"] ul');
+      if(!title||!offer) throw new Error('Missing real template composition');
+      return {font:getComputedStyle(title).fontFamily,background:getComputedStyle(n).backgroundColor,offerColumns:getComputedStyle(offer).display};
+    }));
   }
   expect(contents[0]).toEqual(contents[1]);expect(layouts[0]).not.toEqual(layouts[1]);
 });
