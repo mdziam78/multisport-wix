@@ -12,7 +12,7 @@ for (const entry of pageCorpus) test('Page schema: '+entry.name,()=>{
   }
 });
 test('Migration embeds exact canonical schema; static media exist',()=>{
-  const migration=readdirSync('supabase/migrations').find(x=>x.endsWith('_page_document_validation.sql'));
+  const migration=readdirSync('supabase/migrations').filter(x=>x.endsWith('_power_appearance.sql')).sort().at(-1);
   const sql=readFileSync('supabase/migrations/'+migration,'utf8');
   const embedded=JSON.parse(sql.match(/\$json\$(.*?)\$json\$/s)[1]);
   assert.deepEqual(embedded,{draft:draftSchema,published:publishedSchema});

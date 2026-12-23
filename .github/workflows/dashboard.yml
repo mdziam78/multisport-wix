@@ -2,7 +2,7 @@ name: Dashboard real accounts
 on:
   pull_request:
     branches: [main]
-    paths: ['src/features/dashboard/**', 'src/app/app/**', 'tests/dashboard*', '.github/workflows/dashboard.yml']
+    paths: ['src/features/dashboard/**', 'src/page-engine/**', 'src/app/app/**', 'supabase/**', 'tests/dashboard*', 'tests/power*', '.github/workflows/dashboard.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,7 @@ jobs:
           mkdir -p .cloudflare
           if ! npx --yes supabase@3.1.0 start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > .cloudflare/dashboard-stack.log 2>&1; then
             echo 'Dashboard isolated stack failed to start; no credentials printed'
+            node -e 'const fs=require("node:fs"); const text=fs.readFileSync(".cloudflare/dashboard-stack.log","utf8").replace(/\u001b\[[0-9;]*m/g,""); console.log(text.split("\n").filter(l=>/error|failed|invalid|unknown|unsupported|unrecognized|permission|not found|config|schema|migration|docker/i.test(l)&&!/key|secret|token|password|eyJ|sb_|postgresql:\/\//i.test(l)).slice(-20).join("\n"))'
             exit 1
           fi
       - name: Real Next, two confirmed accounts, PostgreSQL, responsive and accessibility

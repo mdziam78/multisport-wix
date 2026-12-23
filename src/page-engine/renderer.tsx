@@ -1,10 +1,15 @@
 import type { PageDocument, PageImage } from './document';
 import { mediaManifest } from './schema.mjs';
 import styles from './renderer.module.css';
+import { PowerRenderer } from './power';
 
 export type MediaResolver = (id: PageImage['asset']) => { src: string; width: number; height: number };
 export const staticMedia: MediaResolver = id => mediaManifest.assets[id];
 export function PageRenderer({ document: d, resolveMedia = staticMedia }: { document: PageDocument; resolveMedia?: MediaResolver }) {
+  if (d.appearance.variant === 'power') return <PowerRenderer document={{ ...d, appearance: d.appearance }} resolveMedia={resolveMedia} />;
+  return <ReferenceRenderer document={d} resolveMedia={resolveMedia} />;
+}
+function ReferenceRenderer({ document: d, resolveMedia }: { document: PageDocument; resolveMedia: MediaResolver }) {
   function image(media: PageImage, eager = false) {
     const asset = resolveMedia(media.asset);
     // Sources only come from the trusted resolver, never from document URLs.

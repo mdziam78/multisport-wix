@@ -1,5 +1,6 @@
 # Local Windows-only test helper. Credentials travel through an anonymous pipe
 # to the existing test process, in memory only. Never write/echo the payload.
+param([ValidateSet('sites', 'power')][string]$Suite = 'sites')
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 Add-Type -AssemblyName System.Windows.Forms
@@ -8,9 +9,12 @@ Add-Type -AssemblyName System.Drawing
 $env:TEMP = Join-Path $PWD '.cloudflare/playwright-temp'
 $env:TMP = $env:TEMP
 $retry = $true
+$contractCode = if ($Suite -eq 'power') { 'MS-04-01' } else { 'MS-03-03' }
+$testEntry = if ($Suite -eq 'power') { 'tests/power-preview.mjs' } else { 'tests/sites-preview.mjs' }
+$summaryFile = if ($Suite -eq 'power') { '.cloudflare/power-preview-result.json' } else { '.cloudflare/sites-preview-result.json' }
 while ($retry) {
     $form = [System.Windows.Forms.Form]::new()
-    $form.Text = 'MS-03-03 — test PREVIEW'
+    $form.Text = "$contractCode — test PREVIEW"
     $form.ClientSize = [Drawing.Size]::new(610, 520)
     $form.StartPosition = 'CenterScreen'
     $form.FormBorderStyle = 'FixedDialog'
@@ -20,6 +24,7 @@ while ($retry) {
     $description = [Windows.Forms.Label]::new()
     $description.SetBounds(24, 18, 562, 85)
     $description.Text = "Dwa potwierdzone konta testowe na PREVIEW.`nTest zmienia wyłącznie oznaczone dane syntetyczne.`nHasła pozostają w pamięci na czas testu. Możesz normalnie poprawiać tekst."
+    if ($Suite -eq 'power') { $description.Text = "Dwa potwierdzone konta testowe z oznaczonymi stronami.`nTest zmienia tylko wygląd draftu A i przywraca poprzedni.`nTreść i publikacje bez zmian. Hasła tylko w pamięci." }
     $form.Controls.Add($description)
     $fields = @()
     $labels = @('Konto A — e-mail', 'Konto A — hasło', 'Konto B — e-mail', 'Konto B — hasło')
@@ -62,7 +67,7 @@ while ($retry) {
     $started = [DateTimeOffset]::UtcNow
     $info = [Diagnostics.ProcessStartInfo]::new()
     $info.FileName = (Get-Command node).Source
-    foreach ($argument in @('--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', '--experimental-strip-types', 'tests/sites-preview.mjs', '--credentials-stdin')) { $info.ArgumentList.Add($argument) }
+    foreach ($argument in @('--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', '--experimental-strip-types', $testEntry, '--credentials-stdin')) { $info.ArgumentList.Add($argument) }
     $info.WorkingDirectory = $PWD.Path
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
@@ -76,7 +81,7 @@ while ($retry) {
     $process.StandardInput.Close()
     $payload = $null
     $progress = [Windows.Forms.Form]::new()
-    $progress.Text = 'MS-03-03 — trwa test'
+    $progress.Text = "$contractCode — trwa test"
     $progress.ClientSize = [Drawing.Size]::new(560, 130)
     $progress.StartPosition = 'CenterScreen'
     $progress.Font = [Drawing.Font]::new('Segoe UI', 11)
@@ -98,14 +103,15 @@ while ($retry) {
     $null = $outputTask.GetAwaiter().GetResult()
     $null = $errorTask.GetAwaiter().GetResult()
     $process.Dispose()
-    $reportPath = Join-Path $PWD '.cloudflare/sites-preview-result.json'
+    $reportPath = Join-Path $PWD $summaryFile
     $report = if (Test-Path -LiteralPath $reportPath) { Get-Content -Raw -LiteralPath $reportPath | ConvertFrom-Json } else { $null }
-    if ($report -and $report.contract -eq 'MS-03-03' -and ([DateTimeOffset]$report.startedAt) -ge $started.AddSeconds(-2) -and $report.status -eq 'passed') {
-        [Windows.Forms.MessageBox]::Show("Test zakończony: PASS.`nAPI: $($report.count) grup; korpus: $($report.corpusCount); prywatny podgląd: $($report.privateBrowserChecks).`nWynik zapisano bez sekretów. Możesz wrócić do rozmowy.", 'MS-03-03 — wynik') | Out-Null
+    if ($report -and $report.contract -eq $contractCode -and ([DateTimeOffset]$report.startedAt) -ge $started.AddSeconds(-2) -and $report.status -eq 'passed') {
+        $resultText = if ($Suite -eq 'power') { "POWER: $($report.count) kontroli API/RLS. Wygląd draftu przywrócony." } else { "API: $($report.count) grup; korpus: $($report.corpusCount); prywatny podgląd: $($report.privateBrowserChecks)." }
+        [Windows.Forms.MessageBox]::Show("Test zakończony: PASS.`n$resultText`nWynik zapisano bez sekretów. Możesz wrócić do rozmowy.", "$contractCode — wynik") | Out-Null
         $retry = $false
     } else {
         $stage = if ($report) { $report.stage } else { 'start' }
         $message = "Test nie zakończył się pozytywnie (etap: $stage).`nJeżeli błąd dotyczy logowania, sprawdź e-mail i hasło obu kont.`nSpróbować ponownie?"
-        $retry = [Windows.Forms.MessageBox]::Show($message, 'MS-03-03 — test', [Windows.Forms.MessageBoxButtons]::YesNo) -eq [Windows.Forms.DialogResult]::Yes
+        $retry = [Windows.Forms.MessageBox]::Show($message, "$contractCode — test", [Windows.Forms.MessageBoxButtons]::YesNo) -eq [Windows.Forms.DialogResult]::Yes
     }
 }
