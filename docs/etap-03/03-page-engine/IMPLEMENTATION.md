@@ -1,9 +1,34 @@
 # MS-03-03 — realizacja silnika i walidacji dokumentu
 
-Data: 23.12.2026. Wykonawca: Codex. Status: W REALIZACJI, bez odbioru właściciela.
+Data: 23.12.2026. Wykonawca: Codex. Status: ZREALIZOWANE — do odbioru właściciela. Bez formalnego odbioru.
 Kontrakt v1.0 zaakceptowany w rozmowie. [Karta Trello](https://trello.com/c/yKME5EPs).
 Gałąź `ms-03-03-page-engine`, [PR #33](https://github.com/mdziam78/multisport-wix/pull/33).
 Projekt dokumentacji #32 zastąpiony implementacją, bez zmiany zaakceptowanego zakresu.
+Uzupełnienie narzędzia testowego i wyników: [PR #34](https://github.com/mdziam78/multisport-wix/pull/34), bez zmian aplikacji/SQL względem wdrożonego #33.
+
+## Wyniki końcowe i adresy odbioru
+
+- [Katalog silnika — pełny dokument](https://multisport-wix-preview.mdziam.workers.dev/page-engine?example=full), dostępne także minimum, diagnostyka, legacy i tekst ze znacznikami.
+- [Prywatny draft](https://multisport-wix-preview.mdziam.workers.dev/app/podglad?source=draft) i [aktualna publikacja](https://multisport-wix-preview.mdziam.workers.dev/app/podglad?source=published), wyłącznie po zalogowaniu. Test pozostawia oznaczony draft i wycofaną publikację, więc drugi ekran prawidłowo pokazuje „Brak publikacji”.
+
+| Środowisko / kontrola | Wynik |
+| --- | --- |
+| LOCAL i izolowane CI: walidacja strony + struktury | 64 + 3 testy PASS |
+| Izolowany Supabase: rzeczywisty signup/e-mail/PKCE i zwykłe sesje A/B/anon | 9 grup API PASS |
+| Izolowany Supabase: ten sam korpus przez surowe RPC draft/publish | 63 przypadki PASS, odmowy bez zmiany stanu |
+| Izolowany Next z prawdziwymi sesjami | brak strony bez skutków GET + 10 kontroli prywatnego cyklu PASS |
+| Izolowany SQL/pgTAP, jawnie role/claims | 26 PASS |
+| LOCAL/CI Playwright | 8 silnik + 8 landing + 21 Auth PASS; oddzielne właściwe tryby środowiska |
+| Next/typecheck/lint/OpenNext/Wrangler dry-run | PASS |
+| Rzeczywisty Worker PREVIEW: deploy, SHA, Access/noindex i Playwright | SUCCESS, 8/8 hostowanych testów silnika |
+| Hostowany Supabase: dwa potwierdzone konta A/B i anon | 10 grup PASS, w tym legacy odmowa publikacji/restore |
+| Hostowany Supabase: wspólny korpus przez surowe RPC | 63 przypadki PASS |
+| LOCAL Next z rzeczywistymi sesjami hostowanych kont | legacy diagnostyka oraz 10 kontroli prywatnego cyklu PASS |
+| Rzeczywisty Chrome na PREVIEW, istniejąca sesja właściciela | działający draft, przejście do „Brak publikacji” bez fallbacku i powrót do draftu; pełny katalog widoczny |
+
+Hostowany test wykonano 23.12.2026 od 11:29:07 do 11:29:54 UTC przez zwykły signInWithPassword. Wynik `.cloudflare/sites-preview-result.json`: contract MS-03-03, status passed, count 10, corpusCount 63, privateBrowserChecks 10. Użyto natywnego okna z maskowanymi hasłami wpisanymi przez właściciela; agent nie otrzymał haseł. Raport odróżnia hostowane API, LOCAL Next z hostowanymi sesjami oraz bezpośrednio oglądany Worker w Chrome — nie utożsamia tych środowisk.
+
+Końcowy agregat hosta: 2 strony / 2 różnych właścicieli / 2 drafty / 22 snapshoty, 0 aktywnych publikacji i 0 błędnych wskaźników. Zachowane wszystkie 4 wcześniejsze snapshoty. Agregat nie zastępuje testu izolacji zwykłych sesji.
 
 ## Rezultat i granice
 
@@ -47,7 +72,7 @@ Izolowane CI `Sites data and RLS` odtwarza migracje z Git, rzeczywiste signup i 
 
 Hostowany test dwóch kont: Windows `pwsh -STA -File tests/sites-preview-dialog.ps1` lub terminal `node tests/sites-preview.mjs`, wyłącznie kontrolowane konta syntetyczne. Po zgłoszeniu przez właściciela problemu poprawiania tekstu w terminalu dodano natywny dialog Windows z normalną edycją, maskowanymi hasłami, zgodą na test i możliwością ponowienia. Dane przechodzą wyłącznie anonimowym lokalnym pipe do procesu testowego; bez pliku, zmiennych środowiska, argumentów, schowka lub echo. Nie dodano formularza ani endpointu poświadczeń do aplikacji.
 
-Skrypt nie nadpisuje niemarkowanych danych; sprawdza legacy, cykl/RLS i korpus na dedykowanym hostowanym Supabase. Prywatny Playwright w tym skrypcie używa LOCAL Next z rzeczywistymi hostowanymi sesjami — nie należy przedstawiać go jako testu UI hostowanego Workera. Bezpieczny zbiorczy wynik w ignorowanym `.cloudflare/sites-preview-result.json`; bez adresów kont, haseł, tokenów i payloadów. Rzeczywisty prywatny ekran hosta wymaga dodatkowego sprawdzenia w dozwolonej sesji Chrome właściciela. Wynik A/B hosta zostanie dopisany dopiero po faktycznym zakończeniu.
+Skrypt nie nadpisuje niemarkowanych danych; sprawdza legacy, cykl/RLS i korpus na dedykowanym hostowanym Supabase. Prywatny Playwright w tym skrypcie używa LOCAL Next z rzeczywistymi hostowanymi sesjami — nie należy przedstawiać go jako testu UI hostowanego Workera. Bezpieczny zbiorczy wynik w ignorowanym `.cloudflare/sites-preview-result.json`; bez adresów kont, haseł, tokenów i payloadów. Rzeczywisty prywatny ekran hosta sprawdzono dodatkowo w dozwolonej sesji Chrome właściciela. Wyniki końcowe powyżej.
 
 ## Nieudane próby i poprawki
 
@@ -62,6 +87,6 @@ Skrypt nie nadpisuje niemarkowanych danych; sprawdza legacy, cykl/RLS i korpus n
 
 Kod można wycofać do poprzedniego bezpiecznego renderera/wyłączyć trasy podglądu; nie usuwać historii, danych lub migracji. Walidacja SQL ma pozostać aktywna nawet przy rollbacku aplikacji. Jeśli starszy klient nie spełnia schematu, operacja ma być odrzucona; naprawić klienta, nie otwierać niezwalidowanej publikacji. Nie odinstalowywać pg_jsonschema przy zależnych funkcjach i nie przywracać starego publish bez walidacji.
 
-Po końcowych testach i rzeczywistym deploy przekazać oba URL właścicielowi i kartę do „Do odbioru”. Bez ACCEPTANCE.md i statusu „Odebrane” przed decyzją właściciela. Kolejny kontrakt nie jest rozpoczęty.
+Aplikacja przedstawiona właścicielowi na rzeczywistym PREVIEW, obie karty Chrome pozostawione do odbioru. Bez ACCEPTANCE.md i statusu „Odebrane” przed decyzją właściciela. Kolejny kontrakt nie jest rozpoczęty. W stosunku do bazy `de762c5` diff chronionych plików landing, strony głównej, globalnego CSS i zasobów landing jest pusty.
 
 Dokumentacja sprawdzona przy realizacji: [Supabase pg_jsonschema](https://supabase.com/docs/guides/database/extensions/pg_jsonschema), [changelog](https://supabase.com/changelog), [Ajv standalone](https://ajv.js.org/standalone.html), [Next data security](https://nextjs.org/docs/app/guides/data-security), [OpenNext Cloudflare](https://opennext.js.org/cloudflare), [Playwright assertions](https://playwright.dev/docs/test-assertions).
