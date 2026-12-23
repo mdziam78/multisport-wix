@@ -24,6 +24,14 @@ export async function runSiteSuite(a, b, anon) {
   const before = await rpc(a,"site_get");
   if(before && Object.keys(before.draft.payload).length && before.draft.payload._test!=="MS-03-02" && !before.draft.payload.business?.name?.startsWith("MS-03-03 test "))
     throw new Error("Refusing to overwrite a non-test draft. Use a controlled synthetic test account.");
+  if(before?.draft.payload._test==='MS-03-02') {
+    await denied(a,'site_publish',{p_site_id:before.site.id,p_expected_revision:before.draft.revision},'22023');
+    const history=await rpc(a,'site_history',{p_site_id:before.site.id});
+    const legacy=history.find(p=>p.payload._test==='MS-03-02');
+    if(legacy) await denied(a,'site_restore',{p_site_id:before.site.id,p_publication_id:legacy.id,p_expected_revision:before.draft.revision},'22023');
+    assert.deepEqual(await rpc(a,'site_get'),before);
+    pass('legacy publication/restore rejected without rewriting existing draft or history');
+  }
   const creations = await Promise.all(Array.from({ length: 4 }, () => rpc(a,"site_create")));
   const site = creations[0]; assert.ok(creations.every((s) => s.id === site.id));
   const other = await rpc(b,"site_create"); assert.notEqual(site.id,other.id);

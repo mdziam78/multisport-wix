@@ -13,8 +13,10 @@ export type PageDocument = {
 };
 export type PageIssue = { code: string; path: string; message: string };
 export type PageResult = { ok: true; document: PageDocument } | { ok: false; issues: PageIssue[] };
-
-export function validatePage(value: unknown, mode: 'draft' | 'published' = 'published'): PageResult {
+type DraftResult = { ok: true } | { ok: false; issues: PageIssue[] };
+export function validatePage(value: unknown, mode?: 'published'): PageResult;
+export function validatePage(value: unknown, mode: 'draft'): DraftResult;
+export function validatePage(value: unknown, mode: 'draft' | 'published' = 'published'): PageResult | DraftResult {
   const validator = mode === 'draft' ? draft : published;
   if (!validator(value)) return { ok: false, issues: (validator.errors ?? []).slice(0, 20).map(e => ({
     code: `page_${e.keyword}`, path: e.instancePath + (typeof e.params.missingProperty === 'string' ? '/' + e.params.missingProperty : ''),
@@ -30,5 +32,5 @@ export function validatePage(value: unknown, mode: 'draft' | 'published' = 'publ
   // The storage layer also applies the exact normalized JSONB byte budget.
   if (new TextEncoder().encode(JSON.stringify(value)).length > 262144)
     return { ok: false, issues: [{ code: 'page_size', path: '', message: 'Dokument przekracza dozwolony rozmiar.' }] };
-  return { ok: true, document: value as PageDocument };
+  return mode === 'published' ? { ok: true, document: value as PageDocument } : { ok: true };
 }

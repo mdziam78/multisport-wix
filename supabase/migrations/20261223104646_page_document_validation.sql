@@ -6,7 +6,7 @@ create function site_data.page_valid(p_payload jsonb, p_mode text) returns boole
 language plpgsql immutable security invoker set search_path = '' as $$
 declare v_price jsonb; v_used integer[] := '{}'; v_index integer;
 begin
-  if p_mode not in ('draft','published') or p_payload is null
+  if p_mode is null or p_mode not in ('draft','published') or p_payload is null
     or octet_length(p_payload::text) > 262144 then return false; end if;
   if not extensions.jsonb_matches_schema((site_data.page_schema()->p_mode)::json, p_payload) then return false; end if;
   for v_price in select value from jsonb_array_elements(coalesce(p_payload->'pricing','[]'::jsonb)) loop
