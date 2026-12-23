@@ -4,7 +4,7 @@ Data: 23.12.2026. Wykonawca: Codex. Status: ZREALIZOWANE — do odbioru właści
 Kontrakt v1.0 zaakceptowany w rozmowie. [Karta Trello](https://trello.com/c/yKME5EPs).
 Gałąź `ms-03-03-page-engine`, [PR #33](https://github.com/mdziam78/multisport-wix/pull/33).
 Projekt dokumentacji #32 zastąpiony implementacją, bez zmiany zaakceptowanego zakresu.
-Uzupełnienie narzędzia testowego i wyników: [PR #34](https://github.com/mdziam78/multisport-wix/pull/34), bez zmian aplikacji/SQL względem wdrożonego #33.
+Uzupełnienie narzędzia testowego, wyników i zgodności konwersji liczb SQL: [PR #34](https://github.com/mdziam78/multisport-wix/pull/34). Kod aplikacji Next.js pozostaje bez zmian względem wdrożonego #33.
 
 ## Wyniki końcowe i adresy odbioru
 
@@ -17,7 +17,7 @@ Uzupełnienie narzędzia testowego i wyników: [PR #34](https://github.com/mdzia
 | Izolowany Supabase: rzeczywisty signup/e-mail/PKCE i zwykłe sesje A/B/anon | 9 grup API PASS |
 | Izolowany Supabase: ten sam korpus przez surowe RPC draft/publish | 63 przypadki PASS, odmowy bez zmiany stanu |
 | Izolowany Next z prawdziwymi sesjami | brak strony bez skutków GET + 10 kontroli prywatnego cyklu PASS |
-| Izolowany SQL/pgTAP, jawnie role/claims | 26 PASS |
+| Izolowany SQL/pgTAP, jawnie role/claims oraz zgodność zapisu liczbowego JSON | 27 PASS |
 | LOCAL/CI Playwright | 8 silnik + 8 landing + 21 Auth PASS; oddzielne właściwe tryby środowiska |
 | Next/typecheck/lint/OpenNext/Wrangler dry-run | PASS |
 | Rzeczywisty Worker PREVIEW: deploy, SHA, Access/noindex i Playwright | SUCCESS, 8/8 hostowanych testów silnika |
@@ -54,6 +54,8 @@ Nowa addytywna migracja `20261223111400_page_document_validation.sql` instaluje 
 
 Hostowana migracja zastosowana po pełnym pozytywnym CI dla `6c92eec453ecd1a599baf3538becbb1b532acd18`. Kontrola przed/po: nadal 2 strony, 2 drafty, 4 snapshoty, 0 aktywnych publikacji; bez modyfikacji zastanych treści. `{}`: draft true/published false; legacy publish false. Wszyscy właściciele definerów pozostają ms_site_owner/ms_site_reader. Advisors: brak uwag wydajności i brak nowego ostrzeżenia bezpieczeństwa; jedyne ostrzeżenie Auth Leaked Password Protection było zastane w MS-03-02, poza zakresem.
 
+Końcowy przegląd wykazał błąd konwersji matematycznie całkowitego `serviceIndex:0.0`: kanoniczny JSON Schema dopuszcza tę reprezentację, ale bezpośredni cast tekstu do integer zgłaszał 22P02. Osobna addytywna migracja `20261223113753_page_numeric_service_reference.sql` po sprawdzeniu schematu konwertuje wartość przez numeric do integer; ograniczenie 0–5 oraz odmowa wartości ułamkowych pozostają w schemacie. Nie edytowano zastosowanej migracji. Dodany test pgTAP odtwarza dokładnie leksykalny zapis 0.0 w JSONB. [Pełne izolowane CI z 27 pgTAP, korpusem i rzeczywistymi sesjami](https://github.com/mdziam78/multisport-wix/actions/runs/51322320796) — SUCCESS; [build/OpenNext](https://github.com/mdziam78/multisport-wix/actions/runs/51322320782) — SUCCESS. Po zastosowaniu na hoście: walidator 0.0=true, 0.5=false, nadal 22 snapshoty/0 aktywnych. To kontrola poprawności funkcji, nie dodatkowy dowód izolacji; macierz hostowanych sesji wykonano wcześniej na tym samym modelu/RLS i schemacie. Granty, Auth, API i dane pozostały bez zmian.
+
 Walidacja przed zapisem draftu, utworzeniem snapshotu i ustawieniem aktywnego wskaźnika. `publish` dodatkowo sprawdza aktualny draft pod istniejącą blokadą przed idempotentnym ponowieniem. Brakujący lub obcy snapshot nadal odrzuca istniejący złożony FK; walidacja nie zastępuje relacji. RLS/FORCE RLS, kwalifikacja tożsamości, rewizje, blokady, idempotencja, paginacja i niezmienność publikacji pozostają z MS-03-02. Żaden test API nie używa service_role.
 
 Stare drafty i snapshoty nie są przepisywane ani kasowane. Historia pozostaje odczytywalna przez właściciela. Legacy treści nie są dokumentami biznesowymi: renderer pokazuje diagnostykę, ponowna publikacja i przywrócenie legacy są odrzucane bez zmiany stanu. Jawne zapisanie przez właściciela nowego poprawnego draftu jest możliwe.
@@ -66,7 +68,7 @@ CI dla końcowego HEAD implementacji `de7085af807600ad2b8704197246b94927b49241`:
 
 PR #33 scalony jako `d202c2db7103fb40d55ab32d6a605d5568c85473`. [Rzeczywisty deploy i weryfikacja Workera](https://github.com/mdziam78/multisport-wix/actions/runs/51319353696) — SUCCESS: dokładny SHA, Access/noindex, istniejące Auth/RPC oraz 8/8 hostowanych Playwright (renderer minimum/full w 360/768/1440, diagnostyka/legacy/XSS i odmowa prywatnego podglądu bez sesji). Nie jest to wynik lokalnego serwera przedstawiony jako hostowany.
 
-Izolowane CI `Sites data and RLS` odtwarza migracje z Git, rzeczywiste signup i e-mail Mailpit, PKCE A/B, zwykłe sesje i anon. Sprawdza 9 grup cyklu/izolacji i wspólny korpus przez surowe RPC, a potem 26 dodatkowych pgTAP (jawnie SQL role/claims, nie zastępstwo rzeczywistego Auth). Nowy Next startuje z lokalnym Supabase; Playwright dostaje przez oficjalny adapter SSR rzeczywiste sesje, bez fałszywych tokenów i bez storageState/trace. Sprawdza brak strony bez skutków GET, niekompletny draft, publikację/odświeżenie, niezależną zmianę draftu, konto B, wycofanie i no-store.
+Izolowane CI `Sites data and RLS` odtwarza migracje z Git, rzeczywiste signup i e-mail Mailpit, PKCE A/B, zwykłe sesje i anon. Sprawdza 9 grup cyklu/izolacji i wspólny korpus przez surowe RPC, a potem 27 dodatkowych pgTAP (jawnie SQL role/claims i poprawność liczb JSON, nie zastępstwo rzeczywistego Auth). Nowy Next startuje z lokalnym Supabase; Playwright dostaje przez oficjalny adapter SSR rzeczywiste sesje, bez fałszywych tokenów i bez storageState/trace. Sprawdza brak strony bez skutków GET, niekompletny draft, publikację/odświeżenie, niezależną zmianę draftu, konto B, wycofanie i no-store.
 
 `Page engine UI` uruchamia rzeczywisty Next z APP_ENV=preview: 8 testów silnika oraz 8 regresji landing, szerokości 360/768/1440, axe i klawiatura. Auth ma osobny istniejący workflow LOCAL (21 testów); lokalny Origin nie jest akceptowany w trybie PREVIEW. `PREVIEW` wykonuje build/typecheck/lint/OpenNext/dry-run, deploy/verify SHA/Access/noindex, a na rzeczywistym hoście 8 testów silnika z istniejącą konfiguracją Access. Nagłówki Access są dodawane tylko dla dokładnego origin PREVIEW, trace wyłączone.
 
@@ -82,6 +84,7 @@ Skrypt nie nadpisuje niemarkowanych danych; sprawdza legacy, cykl/RLS i korpus n
 - Dodatkowy guard początkowo przechwytywał obcy wskaźnik przed złożonym FK, dając inną kategorię błędu. Brak pasującego snapshotu oddano istniejącemu FK; test nadal wymaga 23503, bez osłabienia asercji.
 - Początkowa próba lokalnej automatyzacji w sandbox nie uruchomiła poprawnie Chromium/połączenia z serwerem. Serwer i przeglądarkę uruchomiono w zgodnym kontekście z TEMP w repo; właściwy przebieg 16/16 PASS.
 - Pierwsza próba testu kont hosta anulowana przez wpisanie innego tekstu niż TEST, następna zakończona normalnym Auth `invalid_credentials`, bez obchodzenia uwierzytelnienia. Na problem edycji terminala przygotowano natywny dialog. Te próby nie są przedstawiane jako wyniki PASS.
+- Poprawka leksykalnej reprezentacji całkowitej liczby JSON opisana w części bazodanowej; potwierdzony wcześniejszy błąd 22P02 i poprawny wynik po osobnej migracji, bez zmiany asercji lub uprawnień.
 
 ## Wycofanie i dalszy odbiór
 
