@@ -1,6 +1,6 @@
 # MS-03-02 — model właściciel–strona: realizacja i testy
 
-Data: 22.12.2026. Wykonawca: Codex. Status: ZREALIZOWANE — DO ODBIORU TECHNICZNEGO. PREVIEW i końcowy test kont hosta potwierdzone. Formalny odbiór właściciela oczekiwany.
+Realizacja: 22.12.2026. Odbiór: 23.12.2026. Wykonawca: Codex. Status: ODEBRANE TECHNICZNIE przez właściciela. PREVIEW i końcowy test kont hosta potwierdzone. Formalna decyzja: [ACCEPTANCE.md](ACCEPTANCE.md).
 Kontrakt v1.0 zatwierdzony przez właściciela w rozmowie. Odebrane zależności: MS-03-01, MS-01-02/03.
 Karta: https://trello.com/c/f3Wdg9Xp. Gałąź: `ms-03-02-owner-site`.
 [PR #29](https://github.com/mdziam78/multisport-wix/pull/29) scalony jako `6b5de72e5962907eb4f9d7c04e48036d2b82d100` po czterech zielonych kontrolach HEAD `7aa753e479295f162cd2fddc1de11d1ab454e4b4`.
@@ -91,4 +91,4 @@ LOCAL pierwszy OpenNext odrzucił URI katalogu TEMP sandboxu Windows — ERR_UNS
 
 Kolejność zrealizowana: testy izolowane → migracje dedykowanego PREVIEW → zgodny kod → runtime. Poprzedni Auth nie odczytuje nowych tabel i pozostaje zgodny z addytywnym schematem. Rollback: zatrzymać niezgodne wdrożenie, przywrócić zgodny kod, korekta do przodu lub odebranie nowym RPC EXECUTE z zachowaniem danych. Brak DROP/resetu hosta, kasowania kont lub destrukcyjnego rollbacku bez decyzji właściciela.
 
-Nie modyfikowano landing, Access, DNS, SMTP, potwierdzania Auth, planów ani produkcji. Brak nowych zasobów płatnych i przekazywania sekretów. Wszystkie opisane docelowe kontrole zakończone pozytywnie; wcześniejsze nieudane próby zachowano powyżej. Brak ACCEPTANCE.md i kolejnego kontraktu. Podetap przedstawiony do technicznego odbioru właściciela; sam wynik testów nie oznacza formalnego odbioru.
+Nie modyfikowano landing, Access, DNS, SMTP, potwierdzania Auth, planów ani produkcji. Brak nowych zasobów płatnych i przekazywania sekretów. Wszystkie opisane docelowe kontrole zakończone pozytywnie; wcześniejsze nieudane próby zachowano powyżej. Właściciel 23.12.2026 potwierdził odbiór techniczny MS-03-02 v1.0; decyzję zapisano w ACCEPTANCE.md. Nie rozpoczęto implementacji kolejnego kontraktu.
