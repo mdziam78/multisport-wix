@@ -36,7 +36,7 @@ Katalog `/power?palette=lime|blue|violet|coral|graphite` dostępny wyłącznie L
 | LOCAL Next/OpenNext build i dry-run | exit 0 |
 | Izolowany CI: wspólny korpus przez zwykłe RPC, model/RLS, dashboard i Auth | wszystkie 5 CI dla 24251bf SUCCESS; szczegóły poniżej |
 | LOCAL Playwright: POWER + renderer + landing | 32 PASS: 16 POWER, 8 renderer, 8 landing; zrzuty desktop/mobile obejrzane |
-| Hostowana migracja | zastosowana i sprawdzona; zwykłe API A/B/anon oczekuje danych w lokalnym dialogu |
+| Hostowana migracja i zwykłe API A/B/anon | migracja sprawdzona; 14 kontroli zwykłych hostowanych sesji PASS |
 | Hostowany Worker PREVIEW/SHA i POWER | niewdrożone |
 
 Nowe testy UI zapisują rzeczywiste formularze Next z faktycznymi potwierdzonymi sesjami, sprawdzają niezapisane ustawienia, pięć zapisów/odświeżeń/miniatur/full preview, konflikt dwóch kart, odrzucenie owner_id i obcego Origin, a także niezmienność treści i aktywnego snapshotu. API obejmuje pięć palet, nieprawidłowe identyfikatory, sesje A/B/anon, konflikt i współbieżność; zachowuje historię i przywraca tylko początkowy wygląd.
@@ -50,6 +50,10 @@ Do hostowanego testu API przygotowano `pwsh -STA -File tests/sites-preview-dialo
 Lokalne uruchomienie dialogu nie powiodło się: PowerShell 7 nie jest dostępny, a Windows PowerShell blokuje wykonywanie plików .ps1 (efektywna domyślna polityka Restricted, zakresy bez jawnych ustawień). Nie zmieniano ExecutionPolicy ani nie używano Bypass, stdin/Invoke-Expression lub innego wykonania zablokowanego pliku. Niezacommitowane próby zgodności helpera z PowerShell 5 wycofano. Alternatywny standardowy interaktywny test `node --experimental-strip-types tests/power-preview.mjs` nie wykonuje .ps1; hasła maskowane, tylko w pamięci, Ctrl+U czyści pole. Właściciel otrzymał pytanie o dostępność tej ścieżki wprowadzenia danych. Do jej wykonania test hostowanych A/B/anon nie ma wyniku PASS.
 
 Skille Supabase i Cloudflare Workers/Wrangler stosowane zgodnie z istniejącą konfiguracją. Sprawdzono aktualny changelog Supabase i RLS. Nie podnoszono wersji zależności, nie pobierano klucza service_role/secret Supabase.
+
+Właściciel wybrał normalny terminal Node. Hostowany test wykonał się 23.12.2026 20:15:09–20:15:49 UTC: `.cloudflare/power-preview-result.json`, contract MS-04-01, status passed, count 14. Zwykłe signInWithPassword dwóch różnych potwierdzonych kont i anon, bez service_role. Pięć palet zapisanych/odczytanych; nieznane pary i obce konto/anon odrzucone; konflikt i równoległy CAS sprawdzone. Początkowy wygląd przywrócony, treść i historia/aktywny snapshot bez zmian. Po teście nadal 2 strony/2 drafty/22 snapshoty/0 aktywnych. To wynik hostowanego Supabase API, nie UI hostowanego Workera.
+
+CI 9fb9fd8: pozytywne Auth, page-ui, PREVIEW build i sites-data, ale izolowany stack dashboardu nie wystartował, przed testami przeglądarki. Nie uznano tego przebiegu za PASS. Dodano taką samą filtrowaną diagnostykę startu jak w istniejącym CI modelu (bez kluczy, tokenów i connection strings); ponowny wynik oczekiwany. Nie usunięto testu klawiatury ani żadnej kontroli bezpieczeństwa.
 
 ## Granice i wycofanie
 
