@@ -1,6 +1,6 @@
 # MS-04-02 — realizacja BALANCE v1.0
 
-Data: 23.12.2026. Wykonawca: Codex. Status: w realizacji, bez odbioru.
+Data: 23.12.2026. Wykonawca: Codex. Status: implementacja i chronione PREVIEW dostępne; końcowa weryfikacja zablokowana dostępem do zwykłych hostowanych kont A/B oraz prywatnego UI. Bez odbioru.
 [Kontrakt](CONTRACT.md) zatwierdzony przez właściciela w rozmowie. [Karta Trello](https://trello.com/c/d5QDCpcl).
 Gałąź `ms-04-02-balance` od aktualnego `origin/main` `7966b041968f2c169dcde18601aa684ea82b137e`.
 Brakujące dokumenty `6083ab0` i `4ab871a` włączono jako `8daa6ae` i `fd46829`; poza dokumentacją nie powielano POWER.
@@ -23,9 +23,9 @@ Katalog appearance rozszerzono o BALANCE i domyślne palety. Formularz przełąc
 | LOCAL walidacja aplikacji i argumentów | 114 PASS; identyczny schemat migracji |
 | LOCAL UI | 63 PASS w pełnym przebiegu + 2 poprawione porównania PASS przy ponowieniu; łącznie 33 BALANCE, 16 POWER, 8 renderer, 8 landing |
 | LOCAL Next/OpenNext/dry-run | exit 0; poza LOCAL/PREVIEW katalogi BALANCE i POWER zwracają 404 |
-| Izolowane CI / zwykłe sesje A/B/anon | wszystkie 5 CI dla 423973f SUCCESS; wyniki niżej |
+| Izolowane CI / zwykłe sesje A/B/anon | wszystkie 5 CI dla 423973f i końcowego ebb5360 SUCCESS; wyniki niżej |
 | Hostowane API / migracja | migracja zweryfikowana; zwykłe A/B/anon oczekują na lokalne wpisanie danych przez właściciela |
-| Hostowane UI / dokładny SHA | oczekuje, brak nowego deploya |
+| Hostowane UI / dokładny SHA | ebb53601fe34d653d0306e7200ffed8774e76721; deploy/verify/57 Playwright PASS; prywatny dashboard niewykonany |
 
 Korpus wspólny JS/PostgreSQL rozszerzony o każdą legalną paletę BALANCE, nielegalne pary POWER/BALANCE/reference, nieznane identyfikatory, częściowe appearance i dodatkowy CSS. Testy formularzy obejmują POWER → BALANCE → POWER, reset domyślnych bez zapisu, pięć zapisów/odświeżeń/miniatur/full preview, niezmienność treści, historii i aktywnego snapshotu, konflikt, niedozwolone pola/pary i Origin. Snapshot BALANCE po jawnej operacji istniejącego API zachowuje wygląd po powrocie draftu do POWER. Te testy publikacji uruchamiają się tylko na izolowanych danych CI.
 
@@ -41,8 +41,25 @@ Po zastosowaniu migracji nadal 2 strony, 2 drafty, 22 snapshoty i 0 aktywnych; t
 
 Zastosowano skille Supabase, Cloudflare Workers best practices i Wrangler. Sprawdzono [changelog Supabase](https://supabase.com/changelog.md), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) i [OpenNext na Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/). Zachowano wersje zależności i istniejące środowisko PREVIEW.
 
+## Końcowy CI i rzeczywiste PREVIEW
+
+Wszystkie 5 kontroli dla **ebb53601fe34d653d0306e7200ffed8774e76721** SUCCESS: [build](https://github.com/mdziam78/multisport-wix/actions/runs/51440158561), [Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51440158466), [model/RLS](https://github.com/mdziam78/multisport-wix/actions/runs/51440158543), [dashboard](https://github.com/mdziam78/multisport-wix/actions/runs/51440158504), [UI](https://github.com/mdziam78/multisport-wix/actions/runs/51440158554). Liczby i zakres jak w poprzednim zielonym przebiegu; końcowy commit zmienia tylko raport i nazwę migracji, bez zmiany jej SQL lub kodu aplikacji.
+
+[Chronione wdrożenie i weryfikacja](https://github.com/mdziam78/multisport-wix/actions/runs/51440677656) — SUCCESS. Worker zaktualizowany 23.12.2026 o 21:21 UTC; verify:preview potwierdził dokładny SHA **ebb53601fe34d653d0306e7200ffed8774e76721**, ochronę Access, HTTP/noindex, Supabase Data API i RPC. Na rzeczywistym Workerze **57 Playwright PASS**: 33 BALANCE (5×3×full/minimal, zamknięty katalog i dwa porównania danych), 16 POWER oraz 8 renderera/granicy anonimowego dostępu. To dowód hostowanego katalogu i anonimowej granicy, nie pełnego prywatnego dashboardu. Ochrony Access/noindex zachowane; bez produkcji.
+
+Rzeczywiste adresy, dostępne przez istniejące logowanie PREVIEW:
+
+- [Moja strona — wybór i miniatura](https://multisport-wix-preview.mdziam.workers.dev/app).
+- [Pełny prywatny podgląd draftu](https://multisport-wix-preview.mdziam.workers.dev/app/podglad?source=draft).
+- BALANCE: [Szałwia](https://multisport-wix-preview.mdziam.workers.dev/balance?palette=sage), [Morski](https://multisport-wix-preview.mdziam.workers.dev/balance?palette=teal), [Lawenda](https://multisport-wix-preview.mdziam.workers.dev/balance?palette=lavender), [Terakota](https://multisport-wix-preview.mdziam.workers.dev/balance?palette=terracotta), [Granat](https://multisport-wix-preview.mdziam.workers.dev/balance?palette=navy).
+- [POWER na tych samych pełnych danych](https://multisport-wix-preview.mdziam.workers.dev/power?palette=lime&example=full); do adresu BALANCE można dodać `&example=minimal`, identycznie jak w POWER.
+
+[PR #39](https://github.com/mdziam78/multisport-wix/pull/39) pozostaje draft. Implementacja gotowa, ale nie deklaruje się kompletnej końcowej weryfikacji kontraktu: **hostowane zwykłe API A/B/anon i prywatny dashboard nadal NIEWYKONANE**. Nie zastępuje się ich wynikami admina, izolowanego CI lub katalogu.
+
+Do odblokowania: w otwartym terminalu Node właściciel wpisuje `TEST`, następnie dane dwóch kontrolowanych, potwierdzonych kont A/B, których drafty są oznaczone syntetycznie. Hasła maskowane; nie wysyłać ich w czacie. Helper zapisuje tylko bezpieczny wynik `.cloudflare/balance-preview-result.json`, zachowuje treść/historię/publikację i przywraca początkowy appearance przez zwykły RPC/CAS. Brak wyniku nie jest PASS. Po zalogowaniu do PREVIEW potrzebny jest również test prywatnego UI: wybór POWER→BALANCE ustawia Szałwię bez zapisu; zapis każdej z pięciu palet, odświeżenie, miniatura i pełny podgląd; powrót do POWER ustawia Limonkę. Test funkcjonalny oraz późniejszy odbiór wyglądu wszystkich pięciu palet są osobne. Nie oznaczać Do odbioru/Odebrane przed wymaganymi dowodami i decyzją właściciela.
+
 ## Dostarczenie i rollback
 
-Katalog `/balance?palette=sage|teal|lavender|terracotta|navy&example=full|minimal` używa rzeczywistego renderera i oznaczonych danych syntetycznych, tylko LOCAL/PREVIEW; poza nimi 404. Docelowe PREVIEW: `https://multisport-wix-preview.mdziam.workers.dev/balance`, `/app`, `/app/podglad?source=draft`. Na razie nowy kod nie jest wdrożony.
+Katalog `/balance?palette=sage|teal|lavender|terracotta|navy&example=full|minimal` używa rzeczywistego renderera i oznaczonych danych syntetycznych, tylko LOCAL/PREVIEW; poza nimi 404. PREVIEW działa na wskazanym wyżej SHA. Późniejszy commit raportu nie zmienia wdrożonego kodu.
 
-Rollback aplikacji przez revert własnego PR; nie usuwać historii lub danych. Po legalnych zapisach BALANCE nie cofać schematu do POWER/reference-only. Zachować addytywną walidację, aby starszy UI nie unieważniał zapisanych dokumentów. Bez zmian Access/DNS/SMTP i produkcji. MS-03-03 i pełny MS-06-01 pozostają nieodebrane; nie rozpoczęto następnego etapu. ACCEPTANCE.md dopiero po wyraźnym odbiorze właściciela.
+Rollback aplikacji do ostatniego sprawdzonego SHA obsługującego zapisane warianty, lub selektywny revert własnych zmian UI. Po legalnych zapisach BALANCE zachować jego renderer, katalog, typy i addytywną walidację aplikacji/bazy; nie cofać do POWER/reference-only. Nie usuwać danych i historii ani nie przepisywać snapshotów. Bez zmian Access/DNS/SMTP i produkcji. MS-03-03 i pełny MS-06-01 pozostają nieodebrane; nie rozpoczęto następnego etapu. ACCEPTANCE.md dopiero po wyraźnym odbiorze właściciela.
