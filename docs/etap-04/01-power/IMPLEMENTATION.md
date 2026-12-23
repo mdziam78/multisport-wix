@@ -30,14 +30,16 @@ Katalog `/power?palette=lime|blue|violet|coral|graphite` dostępny wyłącznie L
 | Środowisko / kontrola | Wynik |
 | --- | --- |
 | LOCAL generator --check i kanoniczny korpus aplikacji | 83 testy strony + 3 modelu argumentów PASS |
-| LOCAL typecheck i lint | pierwszy przebieg exit 0; rozszerzone testy w kontroli |
-| LOCAL Next/OpenNext build i dry-run | w toku |
+| LOCAL typecheck i lint | exit 0 |
+| LOCAL Next/OpenNext build i dry-run | exit 0 |
 | Izolowany CI: wspólny korpus przez zwykłe RPC, model/RLS, dashboard i Auth | przygotowane, wynik oczekiwany |
-| POWER 5 palet × 360/768/1440, axe/klawiatura/overflow | przygotowane, niewykonane |
+| LOCAL Playwright: POWER + renderer + landing | 32 PASS: 16 POWER, 8 renderer, 8 landing; zrzuty desktop/mobile obejrzane |
 | Hostowana migracja i API A/B/anon | niewykonane |
 | Hostowany Worker PREVIEW/SHA i POWER | niewdrożone |
 
 Nowe testy UI zapisują rzeczywiste formularze Next z faktycznymi potwierdzonymi sesjami, sprawdzają niezapisane ustawienia, pięć zapisów/odświeżeń/miniatur/full preview, konflikt dwóch kart, odrzucenie owner_id i obcego Origin, a także niezmienność treści i aktywnego snapshotu. API obejmuje pięć palet, nieprawidłowe identyfikatory, sesje A/B/anon, konflikt i współbieżność; zachowuje historię i przywraca tylko początkowy wygląd.
+
+Pierwszy CI 8e9e6c6: pozytywne Auth, renderer/POWER/landing i PREVIEW build; dashboard wykonał 26 dotychczasowych kontroli i cykl zapisu POWER, ale test obcego Origin otrzymał status 200 zamiast wymaganego 500. Nie uznano całego przebiegu za PASS. Zmieniono wyłącznie sposób wysłania testowego żądania: rzeczywisty native multipart POST z prawdziwymi cookies B i frameworkowymi polami akcji zamiast intercepcji fetch w przeglądarce. Asercje odmowy i braku zmiany stanu zachowane. Ochrony aplikacji/Next nie zmieniono. Ponowny wynik oczekiwany.
 
 Do hostowanego testu API przygotowano `pwsh -STA -File tests/sites-preview-dialog.ps1 -Suite power`: dwie kontrolowane syntetyczne tożsamości, hasła w natywnych maskowanych polach, anonimowy pipe i pamięć procesu, bez chat/Git/logów. Tryb domyślny starego helpera zachowany; to rozszerzenie narzędzia dla POWER, nie realizacja planu poprawek MS-03-03. Skrypt hosta nie deklaruje prywatnych testów przeglądarki, jeśli wykonuje tylko API.
 

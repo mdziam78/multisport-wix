@@ -27,6 +27,9 @@ for(const palette of ['lime','blue','violet','coral','graphite']) for(const widt
     await power.getByRole('link',{name:'Przejdź do kontaktu'}).focus();
     await page.keyboard.press('Enter');await expect(page).toHaveURL(/#power-contact$/);
     const email=power.locator('a[href^="mailto:"]');await email.focus();await expect(email).toBeFocused();
+    await power.getByRole('heading',{level:1}).click();
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await expect(power.getByRole('link',{name:'Przejdź do kontaktu'})).not.toBeInViewport();
     await page.screenshot({path:`test-results/power-${palette}-${width}.png`,fullPage:true});
   });
 }

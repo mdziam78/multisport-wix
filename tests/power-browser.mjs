@@ -5,11 +5,11 @@ import {createServerClient} from '@supabase/ssr';
 export async function runPowerBrowser(a,b,{origin,url,key,empty=false}) {
   const browser=await chromium.launch(), contexts=[];
   const rpc=async(sdk,name,args={})=>{const r=await sdk.rpc(name,args);assert.ok(!r.error,`POWER browser RPC ${name} failed`);return r.data;};
-  async function context(sdk) {
+  async function context(sdk,options={}) {
     const jar=new Map(),ssr=createServerClient(url,key,{cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(c=>jar.set(c.name,c.value))}});
     const {data:{session}}=await sdk.auth.getSession();assert.ok(session);
     assert.equal((await ssr.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token})).error,null);
-    const c=await browser.newContext();contexts.push(c);
+    const c=await browser.newContext(options);contexts.push(c);
     await c.addCookies([...jar].map(([name,value])=>({name,value,url:origin,httpOnly:true,secure:origin.startsWith('https:'),sameSite:'Lax'})));return c;
   }
   let count=0;
@@ -55,10 +55,14 @@ export async function runPowerBrowser(a,b,{origin,url,key,empty=false}) {
     await pb.getByRole('button',{name:'Zapisz wygląd',exact:true}).click();
     await expect(pb.locator('main').getByRole('alert')).toContainText('Wybierz dostępny szablon');
     assert.deepEqual(await rpc(b,'site_get'),other);assert.deepEqual(await rpc(a,'site_get'),newer);count++;
-    await pb.reload();await pb.getByLabel('Szablon',{exact:true}).selectOption('power');
-    await pb.route('**/app',route=>route.continue({headers:{...route.request().headers(),...(route.request().method()==='POST'?{origin:'https://untrusted.invalid'}:{})}}));
-    const denied=pb.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/app');
-    await pb.getByRole('button',{name:'Zapisz wygląd',exact:true}).click();assert.equal((await denied).status(),500);
+    // Send an actual native multipart POST, with genuine B cookies and the
+    // framework-generated bound action fields. Browser fetch interception is
+    // not evidence that a forbidden Origin reached the server unchanged.
+    const csrf=await context(b,{javaScriptEnabled:false}), csrfPage=await csrf.newPage();
+    await csrfPage.goto(origin+'/app');
+    const hidden=await csrfPage.locator('form:has(select) input[type=hidden]').evaluateAll(nodes=>Object.fromEntries(nodes.map(n=>[n.name,n.value])));
+    const denied=await csrf.request.post(origin+'/app',{headers:{origin:'https://untrusted.invalid'},multipart:{...hidden,variant:'power',color:'lime',revision:String(other.draft.revision)}});
+    assert.equal(denied.status(),500);
     assert.deepEqual(await rpc(b,'site_get'),other);assert.deepEqual(await rpc(a,'site_get'),newer);count++;
     // Persisted POWER document is publishable through the existing explicit
     // operation; switching its palette afterward leaves that snapshot intact.
