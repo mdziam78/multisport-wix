@@ -4,7 +4,11 @@ begin;
 -- Local fixture capability for SET ROLE tests only, rolled back at the end.
 grant ms_site_owner to current_user with set true;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(26);
+select extensions.plan(27);
+select extensions.ok(site_data.page_valid(jsonb_set((select payload from site_data.site_publications
+  where payload->>'schemaVersion'='1' limit 1),'{pricing}',
+  '[{"serviceIndex":0.0,"amount":0,"currency":"PLN"}]'::jsonb),'published'),
+  'JSON numeric integer spelling 0.0 has the same business meaning as 0');
 select extensions.ok(not has_schema_privilege('ms_site_owner','auth','USAGE'),'capability cannot look up managed Auth schema');
 select extensions.ok((select reloptions @> array['security_invoker=true','security_barrier=true']
   from pg_class where oid='site_data.current_owner_identity'::regclass),'identity view preserves invoker RLS and barrier');
