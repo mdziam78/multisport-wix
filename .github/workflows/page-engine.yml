@@ -2,7 +2,7 @@ name: Page engine UI
 on:
   pull_request:
     branches: [main]
-    paths: ['src/page-engine/**', 'src/app/page-engine/**', 'src/app/app/podglad/**', 'public/page-engine-media/**', 'tests/page*', 'scripts/generate-page-validation.mjs', 'package-lock.json', '.github/workflows/page-engine.yml']
+    paths: ['src/page-engine/**', 'src/app/power/**', 'src/app/page-engine/**', 'src/app/app/podglad/**', 'public/page-engine-media/**', 'tests/page*', 'tests/power*', 'scripts/generate-page-validation.mjs', 'package-lock.json', '.github/workflows/page-engine.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,4 +38,4 @@ jobs:
             sleep 1
           done
           curl -fsS http://localhost:3000/page-engine > /dev/null
-          npm run test:ui -- tests/page-engine.spec.ts tests/landing-regression.spec.ts tests/landing-template-studio.spec.ts
+          npm run test:ui -- tests/page-engine.spec.ts tests/power.spec.ts tests/landing-regression.spec.ts tests/landing-template-studio.spec.ts

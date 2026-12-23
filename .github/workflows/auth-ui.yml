@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "src/features/auth/**"
+      - "src/features/dashboard/**"
       - "src/app/(auth)/**"
       - "src/app/auth/**"
       - "src/app/app/**"

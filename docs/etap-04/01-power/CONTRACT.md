@@ -1,11 +1,11 @@
 # MS-04-01 — Szablon POWER, palety i integracja z pulpitem
 
-Wersja 1.0 — PROJEKT DO AKCEPTACJI, 23.12.2026.
+Wersja 1.0 — zatwierdzona do realizacji przez właściciela, 23.12.2026. Nie jest to odbiór implementacji.
 Wykonawca: Codex. Karta: https://trello.com/c/N8WZrOVF.
 Dokumentacja: `docs/etap-04/01-power/`.
 Gałąź projektu kontraktu: `docs/ms-04-01-power-contract`. Przyszła gałąź implementacji: `ms-04-01-power`.
 
-**To projekt kontraktu. Nie rozpoczynać implementacji, SQL, zmian danych ani wdrożeń bez wyraźnej zgody właściciela. Karta do akceptacji pozostaje „Pomysły”.**
+**Właściciel wyraźnie zatwierdził v1.0 i kompletną realizację w rozmowie 23.12.2026. Zakres kontraktu pozostaje bez zmian; odbiór rezultatu wymaga osobnej decyzji.**
 
 ## 1. Dlaczego ten etap jest pierwszy
 

@@ -1,5 +1,6 @@
 // Canonical business schema. Both PostgreSQL and standalone JS are generated
 // from this module; no runtime compilation/eval on Cloudflare Workers.
+import { powerPalettes } from './appearance.mjs';
 export const mediaManifest = {
   version: 1,
   assets: { 'demo-gym-v1': { src: '/page-engine-media/gym.jpg', width: 1200, height: 800 } },
@@ -8,6 +9,8 @@ const text = (max, min = 1) => ({ type: 'string', minLength: min, maxLength: max
   ...(min ? { pattern: '[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]' } : {}), not: { pattern: '[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]' } });
 const object = (properties, required = Object.keys(properties)) => ({ type: 'object', additionalProperties: false, properties, required });
 const image = object({ asset: { enum: Object.keys(mediaManifest.assets) }, alt: text(200) });
+const referenceAppearance = object({ variant: { const: 'reference' }, color: { const: 'energy' } });
+const powerAppearance = object({ variant: { const: 'power' }, color: { enum: Object.keys(powerPalettes) } });
 export const publishedSchema = {
   $schema: 'http://json-schema.org/draft-07/schema#',
   ...object({
@@ -27,7 +30,7 @@ export const publishedSchema = {
       area: text(300, 0),
     }, []), anyOf: [{ required: ['email'] }, { required: ['phone'] }, { required: ['website'] }] },
     pricing: { type: 'array', maxItems: 6, items: object({ serviceIndex: { type: 'integer', minimum: 0, maximum: 5 }, amount: { type: 'integer', minimum: 0, maximum: 100000000 }, currency: { const: 'PLN' }, unit: text(50, 0) }, ['serviceIndex', 'amount', 'currency']) },
-    appearance: object({ variant: { const: 'reference' }, color: { enum: ['energy'] } }),
+    appearance: { anyOf: [referenceAppearance, powerAppearance] },
   }, ['schemaVersion', 'business', 'services', 'hero', 'contact', 'appearance']),
 };
 function partial(schema) {
@@ -36,3 +39,6 @@ function partial(schema) {
   return Object.fromEntries(Object.entries(schema).filter(([k]) => !['required', 'minItems', 'anyOf'].includes(k)).map(([k,v])=>[k,partial(v)]));
 }
 export const draftSchema = partial(publishedSchema);
+// Partial documents keep valid variant/palette pairs. Empty appearance remains
+// a valid incomplete draft; unlike published documents it need not have both fields.
+draftSchema.properties.appearance = { anyOf: [partial(referenceAppearance), partial(powerAppearance)] };

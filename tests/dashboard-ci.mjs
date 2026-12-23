@@ -3,6 +3,8 @@ import {setTimeout as delay} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {createClient} from '@supabase/supabase-js';
 import {runDashboardBrowser} from './dashboard-browser.mjs';
+import {runPowerBrowser} from './power-browser.mjs';
+import {runPowerApi} from './power-api.mjs';
 
 // Dedicated clean CLI stack only. Never load .env.local or hosted passwords.
 const status=JSON.parse(execFileSync('npx',['--yes','supabase@3.1.0','status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
@@ -39,6 +41,11 @@ try {
   for(let i=0;i<60;i++) {try {if((await fetch(origin+'/logowanie')).ok){ready=true;break;}}catch{} await delay(1000);}
   assert.ok(ready,'Dashboard Next did not start');
   const a=await identity('a'),b=await identity('b');
-  try {await runDashboardBrowser(a,b,{origin,url,key});}
+  try {
+    await runPowerBrowser(a,b,{origin,url,key,empty:true});
+    await runDashboardBrowser(a,b,{origin,url,key});
+    await runPowerBrowser(a,b,{origin,url,key});
+    await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}));
+  }
   finally {await a.auth.signOut({scope:'local'});await b.auth.signOut({scope:'local'});}
 } finally {try {process.kill(-server.pid,'SIGTERM');}catch{server.kill();}}

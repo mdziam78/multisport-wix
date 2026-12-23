@@ -1,0 +1,50 @@
+# MS-04-01 — realizacja POWER v1.0
+
+Data: 23.12.2026. Wykonawca: Codex. Status: w realizacji, bez odbioru.
+[Kontrakt](CONTRACT.md) zatwierdzony przez właściciela w rozmowie. [Karta Trello](https://trello.com/c/N8WZrOVF).
+Gałąź `ms-04-01-power` od `origin/main` `30cd6b389d77d3e0e26a8e186fc0767817ba6a26`.
+Dokument 2fdd9b5 włączony przez cherry-pick 02f56c1; zaktualizowano wyłącznie zapis zatwierdzenia v1.0.
+
+## Model, palety i zapis
+
+Koperta `format_version=1` i dokument `schemaVersion:1` pozostają bez zmian. Dodano zamknięty wariant `power` z identyfikatorami `lime`, `blue`, `violet`, `coral`, `graphite` — Limonka, Niebieski, Fiolet, Koral, Grafit. `reference/energy` nadal jest poprawne. Nie przepisuje się istniejących draftów lub snapshotów. Nie są dostępne BALANCE/ELITE.
+
+`src/page-engine/appearance.mjs` jest katalogiem palet i dostępnego szablonu. Kanoniczny schemat dopuszcza wyłącznie legalne pary; draft zachowuje obsługę niepełnych pól, również pustego appearance, ale odrzuca błędne podane identyfikatory lub własny CSS. Wygenerowane standalone validators oraz nowa migracja używają tego samego JSON Schema. Nie zmieniano zastosowanych migracji.
+
+Nowa migracja wygenerowana CLI: `20261223193939_power_appearance.sql`. Zastępuje tylko prywatną funkcję page_schema, bez DML, nowych uprawnień, triggerów lub publicznego RPC. Właściciel funkcji/granty i walidacja publikacji pozostają zachowane; wdrożenie hostowane dopiero po izolowanym CI i przeglądzie.
+
+Formularz w Mojej stronie ma tylko dostępny POWER i pięć palet. Aktualny zapis opisany osobno od niezapisanych ustawień. Wariant referencyjny nie zmienia się przy GET. Przycisk Zapisz wygląd wywołuje Server Action z requireIdentity, Origin, zamkniętymi polami i oczekiwaną rewizją. Właściciel i strona pochodzą z aktualnej sesji/RPC, nie z formularza. Dane są odczytywane z własnego draftu, zmieniane wyłącznie pole appearance, a istniejący site_save_draft wykonuje CAS i RLS. Brak strony nie powoduje create. Konflikt nie nadpisuje nowszej edycji.
+
+Po zapisie rewalidowane są /app, miniatura i pełny podgląd; klucz iframe oparty o rewizję wymusza odczyt nowego zapisu. Nie jest wywoływane site_publish. Treść, media, właściciel, historia i aktywna publikacja pozostają bez zmian. Bezpośrednie RPC nadal odrzuca nieznane pary i obce strony.
+
+## Renderer i zakres UI
+
+POWER ma własny korzeń i tokeny `--power-*`, lokalny moduł CSS, Manrope, ciemny Hero/Contact i kontrastowe jasne sekcje. Dane firmy/oferty/zdjęć/kontaktu pochodzą z dokumentu, bez fikcyjnej działalności wpisanej w komponent. Sekcje opcjonalne pomijane, media tylko z istniejącego legalnego manifestu. Bez uploadów, zewnętrznego pobierania lub kopiowania zasobów landing.
+
+Ten sam PageRenderer wybiera renderer zgodnie z zapisanym appearance; używają go miniatura i pełny podgląd draftu/publikacji. Stary renderer referencyjny pozostaje dostępny dla dawnych dokumentów. Rejestr katalogu oddziela identyfikatory od pól biznesowych.
+
+Katalog `/power?palette=lime|blue|violet|coral|graphite` dostępny wyłącznie LOCAL/PREVIEW, z jawnym oznaczeniem danych syntetycznych. Domyślna Limonka, wariant full/minimal. Katalog nie zapisuje danych i nie jest publiczną stroną firmy. Jego dostępność oraz wygląd wymagają testów i odbioru właściciela.
+
+## Weryfikacja — stan bieżący
+
+| Środowisko / kontrola | Wynik |
+| --- | --- |
+| LOCAL generator --check i kanoniczny korpus aplikacji | 83 testy strony + 3 modelu argumentów PASS |
+| LOCAL typecheck i lint | pierwszy przebieg exit 0; rozszerzone testy w kontroli |
+| LOCAL Next/OpenNext build i dry-run | w toku |
+| Izolowany CI: wspólny korpus przez zwykłe RPC, model/RLS, dashboard i Auth | przygotowane, wynik oczekiwany |
+| POWER 5 palet × 360/768/1440, axe/klawiatura/overflow | przygotowane, niewykonane |
+| Hostowana migracja i API A/B/anon | niewykonane |
+| Hostowany Worker PREVIEW/SHA i POWER | niewdrożone |
+
+Nowe testy UI zapisują rzeczywiste formularze Next z faktycznymi potwierdzonymi sesjami, sprawdzają niezapisane ustawienia, pięć zapisów/odświeżeń/miniatur/full preview, konflikt dwóch kart, odrzucenie owner_id i obcego Origin, a także niezmienność treści i aktywnego snapshotu. API obejmuje pięć palet, nieprawidłowe identyfikatory, sesje A/B/anon, konflikt i współbieżność; zachowuje historię i przywraca tylko początkowy wygląd.
+
+Do hostowanego testu API przygotowano `pwsh -STA -File tests/sites-preview-dialog.ps1 -Suite power`: dwie kontrolowane syntetyczne tożsamości, hasła w natywnych maskowanych polach, anonimowy pipe i pamięć procesu, bez chat/Git/logów. Tryb domyślny starego helpera zachowany; to rozszerzenie narzędzia dla POWER, nie realizacja planu poprawek MS-03-03. Skrypt hosta nie deklaruje prywatnych testów przeglądarki, jeśli wykonuje tylko API.
+
+Skille Supabase i Cloudflare Workers/Wrangler stosowane zgodnie z istniejącą konfiguracją. Sprawdzono aktualny changelog Supabase i RLS. Nie podnoszono wersji zależności, nie pobierano klucza service_role/secret Supabase.
+
+## Granice i wycofanie
+
+Landing (komponenty, CSS, układ i wszystkie zasoby) bez zmian. Status MS-03-03 i pełnego MS-06-01 bez zmian. Nadal brak kreatora/edycji treści, mediów właściciela, publicznej adresacji/QR, kontaktów, planów/płatności i wizyt. Nie rozpoczęto tych funkcji ani kolejnego kontraktu. ACCEPTANCE.md dopiero po wyraźnym odbiorze.
+
+Rollback aplikacji przez revert własnego PR, bez usuwania danych i historii. Po zapisaniu POWER nie cofać schematu do reference-only, gdyż unieważniłoby to legalne dokumenty. Przywrócenie UI nie usuwa addytywnej obsługi schematu. Nie wdrażano produkcji, nie zmieniano Access/DNS/SMTP i nie dodawano sekretów.
