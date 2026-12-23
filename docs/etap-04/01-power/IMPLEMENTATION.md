@@ -1,6 +1,6 @@
 # MS-04-01 — realizacja POWER v1.0
 
-Data: 23.12.2026. Wykonawca: Codex. Status: gotowe do odbioru, bez formalnego odbioru.
+Data: 23.12.2026. Wykonawca: Codex. Status: ODEBRANE przez właściciela 23.12.2026. Decyzja i zakres odbioru: [ACCEPTANCE.md](ACCEPTANCE.md). Poniżej raport realizacji i dowodów, z zachowaniem historii prób.
 [Kontrakt](CONTRACT.md) zatwierdzony przez właściciela w rozmowie. [Karta Trello](https://trello.com/c/N8WZrOVF).
 Gałąź `ms-04-01-power` od `origin/main` `30cd6b389d77d3e0e26a8e186fc0767817ba6a26`.
 Dokument 2fdd9b5 włączony przez cherry-pick 02f56c1; zaktualizowano wyłącznie zapis zatwierdzenia v1.0.
