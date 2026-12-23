@@ -1,11 +1,11 @@
 # MS-06-01 — Pulpit klienta / prosty dashboard
 
-Wersja 1.0 — PROJEKT DO AKCEPTACJI, 23.12.2026.
+Wersja 1.0 — zatwierdzona do realizacji przez właściciela, 23.12.2026. Nie jest to odbiór implementacji.
 Wykonawca: Codex. Karta: https://trello.com/c/4RBdcRqw.
 Dokumentacja: `docs/etap-06/01-client-dashboard/`.
 Gałąź dokumentacji: `docs/ms-06-01-dashboard-contract`. Przyszła gałąź implementacji: `ms-06-01-client-dashboard`.
 
-**Wyłącznie przygotowanie kontraktu. Zapis dokumentu i utworzenie karty nie oznaczają zgody na implementację. Realizacja wymaga wyraźnej akceptacji właściciela.**
+**Właściciel wyraźnie zatwierdził kontrakt i realizację w rozmowie 23.12.2026. Zakres v1.0 pozostaje bez zmian.**
 
 ## 1. Cel
 

@@ -64,10 +64,12 @@ async function verifyDeployment() {
       if (path === "/ustaw-haslo") assert.ok(!body.includes('name="password"'), "Formularz resetu bez zweryfikowanego przeplywu.");
     }
   }
-  const app = await request("/app");
-  assert.ok([303, 307].includes(app.status), "Anonimowy /app nie zostal odrzucony.");
-  assert.ok(new URL(app.headers.get("location"), origin).pathname === "/logowanie");
-  assert.match(app.headers.get("cache-control") ?? "", /no-store/);
+  for (const path of ["/app", "/app/kontakty", "/app/miniatura"]) {
+    const app = await request(path);
+    assert.ok([303, 307].includes(app.status), "Anonimowa trasa pulpitu nie zostala odrzucona.");
+    assert.ok(new URL(app.headers.get("location"), origin).pathname === "/logowanie");
+    assert.match(app.headers.get("cache-control") ?? "", /no-store/);
+  }
   const badCallback = await request("/auth/confirm?code=invalid&next=https://example.invalid");
   assert.equal(badCallback.status, 303);
   assert.equal(new URL(badCallback.headers.get("location"), origin).pathname, "/auth/blad");
