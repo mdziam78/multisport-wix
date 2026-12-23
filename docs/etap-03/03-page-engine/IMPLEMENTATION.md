@@ -1,9 +1,34 @@
 # MS-03-03 — realizacja silnika i walidacji dokumentu
 
-Data: 23.12.2026. Wykonawca: Codex. Status: W REALIZACJI, bez odbioru właściciela.
+Data: 23.12.2026. Wykonawca: Codex. Status: ZREALIZOWANE — do odbioru właściciela. Bez formalnego odbioru.
 Kontrakt v1.0 zaakceptowany w rozmowie. [Karta Trello](https://trello.com/c/yKME5EPs).
 Gałąź `ms-03-03-page-engine`, [PR #33](https://github.com/mdziam78/multisport-wix/pull/33).
 Projekt dokumentacji #32 zastąpiony implementacją, bez zmiany zaakceptowanego zakresu.
+Uzupełnienie narzędzia testowego, wyników i zgodności konwersji liczb SQL: [PR #34](https://github.com/mdziam78/multisport-wix/pull/34). Kod aplikacji Next.js pozostaje bez zmian względem wdrożonego #33.
+
+## Wyniki końcowe i adresy odbioru
+
+- [Katalog silnika — pełny dokument](https://multisport-wix-preview.mdziam.workers.dev/page-engine?example=full), dostępne także minimum, diagnostyka, legacy i tekst ze znacznikami.
+- [Prywatny draft](https://multisport-wix-preview.mdziam.workers.dev/app/podglad?source=draft) i [aktualna publikacja](https://multisport-wix-preview.mdziam.workers.dev/app/podglad?source=published), wyłącznie po zalogowaniu. Test pozostawia oznaczony draft i wycofaną publikację, więc drugi ekran prawidłowo pokazuje „Brak publikacji”.
+
+| Środowisko / kontrola | Wynik |
+| --- | --- |
+| LOCAL i izolowane CI: walidacja strony + struktury | 64 + 3 testy PASS |
+| Izolowany Supabase: rzeczywisty signup/e-mail/PKCE i zwykłe sesje A/B/anon | 9 grup API PASS |
+| Izolowany Supabase: ten sam korpus przez surowe RPC draft/publish | 63 przypadki PASS, odmowy bez zmiany stanu |
+| Izolowany Next z prawdziwymi sesjami | brak strony bez skutków GET + 10 kontroli prywatnego cyklu PASS |
+| Izolowany SQL/pgTAP, jawnie role/claims oraz zgodność zapisu liczbowego JSON | 27 PASS |
+| LOCAL/CI Playwright | 8 silnik + 8 landing + 21 Auth PASS; oddzielne właściwe tryby środowiska |
+| Next/typecheck/lint/OpenNext/Wrangler dry-run | PASS |
+| Rzeczywisty Worker PREVIEW: deploy, SHA, Access/noindex i Playwright | SUCCESS, 8/8 hostowanych testów silnika |
+| Hostowany Supabase: dwa potwierdzone konta A/B i anon | 10 grup PASS, w tym legacy odmowa publikacji/restore |
+| Hostowany Supabase: wspólny korpus przez surowe RPC | 63 przypadki PASS |
+| LOCAL Next z rzeczywistymi sesjami hostowanych kont | legacy diagnostyka oraz 10 kontroli prywatnego cyklu PASS |
+| Rzeczywisty Chrome na PREVIEW, istniejąca sesja właściciela | działający draft, przejście do „Brak publikacji” bez fallbacku i powrót do draftu; pełny katalog widoczny |
+
+Hostowany test wykonano 23.12.2026 od 11:29:07 do 11:29:54 UTC przez zwykły signInWithPassword. Wynik `.cloudflare/sites-preview-result.json`: contract MS-03-03, status passed, count 10, corpusCount 63, privateBrowserChecks 10. Użyto natywnego okna z maskowanymi hasłami wpisanymi przez właściciela; agent nie otrzymał haseł. Raport odróżnia hostowane API, LOCAL Next z hostowanymi sesjami oraz bezpośrednio oglądany Worker w Chrome — nie utożsamia tych środowisk.
+
+Końcowy agregat hosta: 2 strony / 2 różnych właścicieli / 2 drafty / 22 snapshoty, 0 aktywnych publikacji i 0 błędnych wskaźników. Zachowane wszystkie 4 wcześniejsze snapshoty. Agregat nie zastępuje testu izolacji zwykłych sesji.
 
 ## Rezultat i granice
 
@@ -29,6 +54,8 @@ Nowa addytywna migracja `20261223111400_page_document_validation.sql` instaluje 
 
 Hostowana migracja zastosowana po pełnym pozytywnym CI dla `6c92eec453ecd1a599baf3538becbb1b532acd18`. Kontrola przed/po: nadal 2 strony, 2 drafty, 4 snapshoty, 0 aktywnych publikacji; bez modyfikacji zastanych treści. `{}`: draft true/published false; legacy publish false. Wszyscy właściciele definerów pozostają ms_site_owner/ms_site_reader. Advisors: brak uwag wydajności i brak nowego ostrzeżenia bezpieczeństwa; jedyne ostrzeżenie Auth Leaked Password Protection było zastane w MS-03-02, poza zakresem.
 
+Końcowy przegląd wykazał błąd konwersji matematycznie całkowitego `serviceIndex:0.0`: kanoniczny JSON Schema dopuszcza tę reprezentację, ale bezpośredni cast tekstu do integer zgłaszał 22P02. Osobna addytywna migracja `20261223113753_page_numeric_service_reference.sql` po sprawdzeniu schematu konwertuje wartość przez numeric do integer; ograniczenie 0–5 oraz odmowa wartości ułamkowych pozostają w schemacie. Nie edytowano zastosowanej migracji. Dodany test pgTAP odtwarza dokładnie leksykalny zapis 0.0 w JSONB. [Pełne izolowane CI z 27 pgTAP, korpusem i rzeczywistymi sesjami](https://github.com/mdziam78/multisport-wix/actions/runs/51322320796) — SUCCESS; [build/OpenNext](https://github.com/mdziam78/multisport-wix/actions/runs/51322320782) — SUCCESS. Po zastosowaniu na hoście: walidator 0.0=true, 0.5=false, nadal 22 snapshoty/0 aktywnych. To kontrola poprawności funkcji, nie dodatkowy dowód izolacji; macierz hostowanych sesji wykonano wcześniej na tym samym modelu/RLS i schemacie. Granty, Auth, API i dane pozostały bez zmian.
+
 Walidacja przed zapisem draftu, utworzeniem snapshotu i ustawieniem aktywnego wskaźnika. `publish` dodatkowo sprawdza aktualny draft pod istniejącą blokadą przed idempotentnym ponowieniem. Brakujący lub obcy snapshot nadal odrzuca istniejący złożony FK; walidacja nie zastępuje relacji. RLS/FORCE RLS, kwalifikacja tożsamości, rewizje, blokady, idempotencja, paginacja i niezmienność publikacji pozostają z MS-03-02. Żaden test API nie używa service_role.
 
 Stare drafty i snapshoty nie są przepisywane ani kasowane. Historia pozostaje odczytywalna przez właściciela. Legacy treści nie są dokumentami biznesowymi: renderer pokazuje diagnostykę, ponowna publikacja i przywrócenie legacy są odrzucane bez zmiany stanu. Jawne zapisanie przez właściciela nowego poprawnego draftu jest możliwe.
@@ -37,13 +64,17 @@ Stare drafty i snapshoty nie są przepisywane ani kasowane. Historia pozostaje o
 
 LOCAL: `node scripts/generate-page-validation.mjs --check`; `node --experimental-strip-types --test tests/page-validation.test.mjs tests/sites-validation.test.mjs`; `npm run typecheck`; `npm run lint`; `APP_ENV=preview npm run build`; serwer Next i Playwright silnika/landing. Po korekcie kontrastu lokalnie 16/16 Playwright PASS. Końcowy korpus: 63 przypadki oraz test zgodności SQL/manifestu, łącznie 64 testy silnika; 3 wcześniejsze testy strukturalne. Wszystkie 67 PASS.
 
-CI dla `6c92eec`: [baza/RLS/API i prywatny browser](https://github.com/mdziam78/multisport-wix/actions/runs/51317748404), [renderer UI](https://github.com/mdziam78/multisport-wix/actions/runs/51317748193), [Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51317748104), [landing](https://github.com/mdziam78/multisport-wix/actions/runs/51317748315), [build/OpenNext/dry-run](https://github.com/mdziam78/multisport-wix/actions/runs/51317748228) — wszystkie SUCCESS. Wyniki hostowanego Workera i końcowy test kont zostaną dopisane po wykonaniu.
+CI dla końcowego HEAD implementacji `de7085af807600ad2b8704197246b94927b49241`: [baza/RLS/API i prywatny browser](https://github.com/mdziam78/multisport-wix/actions/runs/51318747063), [renderer UI](https://github.com/mdziam78/multisport-wix/actions/runs/51318746883), [Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51318746840), [landing](https://github.com/mdziam78/multisport-wix/actions/runs/51318746792), [build/OpenNext/dry-run](https://github.com/mdziam78/multisport-wix/actions/runs/51318746916) — wszystkie SUCCESS. LOCAL dodatkowo 21/21 Auth PASS; katalog poza trybem development/PREVIEW rzeczywiście zwraca 404.
 
-Izolowane CI `Sites data and RLS` odtwarza migracje z Git, rzeczywiste signup i e-mail Mailpit, PKCE A/B, zwykłe sesje i anon. Sprawdza 9 grup cyklu/izolacji i wspólny korpus przez surowe RPC, a potem 26 dodatkowych pgTAP (jawnie SQL role/claims, nie zastępstwo rzeczywistego Auth). Nowy Next startuje z lokalnym Supabase; Playwright dostaje przez oficjalny adapter SSR rzeczywiste sesje, bez fałszywych tokenów i bez storageState/trace. Sprawdza brak strony bez skutków GET, niekompletny draft, publikację/odświeżenie, niezależną zmianę draftu, konto B, wycofanie i no-store.
+PR #33 scalony jako `d202c2db7103fb40d55ab32d6a605d5568c85473`. [Rzeczywisty deploy i weryfikacja Workera](https://github.com/mdziam78/multisport-wix/actions/runs/51319353696) — SUCCESS: dokładny SHA, Access/noindex, istniejące Auth/RPC oraz 8/8 hostowanych Playwright (renderer minimum/full w 360/768/1440, diagnostyka/legacy/XSS i odmowa prywatnego podglądu bez sesji). Nie jest to wynik lokalnego serwera przedstawiony jako hostowany.
+
+Izolowane CI `Sites data and RLS` odtwarza migracje z Git, rzeczywiste signup i e-mail Mailpit, PKCE A/B, zwykłe sesje i anon. Sprawdza 9 grup cyklu/izolacji i wspólny korpus przez surowe RPC, a potem 27 dodatkowych pgTAP (jawnie SQL role/claims i poprawność liczb JSON, nie zastępstwo rzeczywistego Auth). Nowy Next startuje z lokalnym Supabase; Playwright dostaje przez oficjalny adapter SSR rzeczywiste sesje, bez fałszywych tokenów i bez storageState/trace. Sprawdza brak strony bez skutków GET, niekompletny draft, publikację/odświeżenie, niezależną zmianę draftu, konto B, wycofanie i no-store.
 
 `Page engine UI` uruchamia rzeczywisty Next z APP_ENV=preview: 8 testów silnika oraz 8 regresji landing, szerokości 360/768/1440, axe i klawiatura. Auth ma osobny istniejący workflow LOCAL (21 testów); lokalny Origin nie jest akceptowany w trybie PREVIEW. `PREVIEW` wykonuje build/typecheck/lint/OpenNext/dry-run, deploy/verify SHA/Access/noindex, a na rzeczywistym hoście 8 testów silnika z istniejącą konfiguracją Access. Nagłówki Access są dodawane tylko dla dokładnego origin PREVIEW, trace wyłączone.
 
-Hostowany test dwóch kont: `node tests/sites-preview.mjs`, wyłącznie kontrolowane konta syntetyczne. Hasła wpisuje właściciel w lokalnym maskowanym terminalu. Skrypt nie nadpisuje niemarkowanych danych; sprawdza legacy, cykl/RLS i korpus na dedykowanym hostowanym Supabase. Prywatny Playwright w tym skrypcie używa LOCAL Next z rzeczywistymi hostowanymi sesjami — nie należy przedstawiać go jako testu UI hostowanego Workera. Bezpieczny zbiorczy wynik w ignorowanym `.cloudflare/sites-preview-result.json`; bez adresów kont, haseł, tokenów i payloadów. Rzeczywisty prywatny ekran hosta wymaga dodatkowego sprawdzenia w dozwolonej sesji Chrome właściciela.
+Hostowany test dwóch kont: Windows `pwsh -STA -File tests/sites-preview-dialog.ps1` lub terminal `node tests/sites-preview.mjs`, wyłącznie kontrolowane konta syntetyczne. Po zgłoszeniu przez właściciela problemu poprawiania tekstu w terminalu dodano natywny dialog Windows z normalną edycją, maskowanymi hasłami, zgodą na test i możliwością ponowienia. Dane przechodzą wyłącznie anonimowym lokalnym pipe do procesu testowego; bez pliku, zmiennych środowiska, argumentów, schowka lub echo. Nie dodano formularza ani endpointu poświadczeń do aplikacji.
+
+Skrypt nie nadpisuje niemarkowanych danych; sprawdza legacy, cykl/RLS i korpus na dedykowanym hostowanym Supabase. Prywatny Playwright w tym skrypcie używa LOCAL Next z rzeczywistymi hostowanymi sesjami — nie należy przedstawiać go jako testu UI hostowanego Workera. Bezpieczny zbiorczy wynik w ignorowanym `.cloudflare/sites-preview-result.json`; bez adresów kont, haseł, tokenów i payloadów. Rzeczywisty prywatny ekran hosta sprawdzono dodatkowo w dozwolonej sesji Chrome właściciela. Wyniki końcowe powyżej.
 
 ## Nieudane próby i poprawki
 
@@ -52,11 +83,13 @@ Hostowany test dwóch kont: `node tests/sites-preview.mjs`, wyłącznie kontrolo
 - Dwa testy Auth uruchomione błędnie w APP_ENV=preview z localhost naruszały zamknięty Origin/callback. Zachowano ochronę i testy; Auth wrócił do własnego workflow LOCAL, katalog ma osobny workflow PREVIEW.
 - Dodatkowy guard początkowo przechwytywał obcy wskaźnik przed złożonym FK, dając inną kategorię błędu. Brak pasującego snapshotu oddano istniejącemu FK; test nadal wymaga 23503, bez osłabienia asercji.
 - Początkowa próba lokalnej automatyzacji w sandbox nie uruchomiła poprawnie Chromium/połączenia z serwerem. Serwer i przeglądarkę uruchomiono w zgodnym kontekście z TEMP w repo; właściwy przebieg 16/16 PASS.
+- Pierwsza próba testu kont hosta anulowana przez wpisanie innego tekstu niż TEST, następna zakończona normalnym Auth `invalid_credentials`, bez obchodzenia uwierzytelnienia. Na problem edycji terminala przygotowano natywny dialog. Te próby nie są przedstawiane jako wyniki PASS.
+- Poprawka leksykalnej reprezentacji całkowitej liczby JSON opisana w części bazodanowej; potwierdzony wcześniejszy błąd 22P02 i poprawny wynik po osobnej migracji, bez zmiany asercji lub uprawnień.
 
 ## Wycofanie i dalszy odbiór
 
 Kod można wycofać do poprzedniego bezpiecznego renderera/wyłączyć trasy podglądu; nie usuwać historii, danych lub migracji. Walidacja SQL ma pozostać aktywna nawet przy rollbacku aplikacji. Jeśli starszy klient nie spełnia schematu, operacja ma być odrzucona; naprawić klienta, nie otwierać niezwalidowanej publikacji. Nie odinstalowywać pg_jsonschema przy zależnych funkcjach i nie przywracać starego publish bez walidacji.
 
-Po końcowych testach i rzeczywistym deploy przekazać oba URL właścicielowi i kartę do „Do odbioru”. Bez ACCEPTANCE.md i statusu „Odebrane” przed decyzją właściciela. Kolejny kontrakt nie jest rozpoczęty.
+Aplikacja przedstawiona właścicielowi na rzeczywistym PREVIEW, obie karty Chrome pozostawione do odbioru. Bez ACCEPTANCE.md i statusu „Odebrane” przed decyzją właściciela. Kolejny kontrakt nie jest rozpoczęty. W stosunku do bazy `de762c5` diff chronionych plików landing, strony głównej, globalnego CSS i zasobów landing jest pusty.
 
 Dokumentacja sprawdzona przy realizacji: [Supabase pg_jsonschema](https://supabase.com/docs/guides/database/extensions/pg_jsonschema), [changelog](https://supabase.com/changelog), [Ajv standalone](https://ajv.js.org/standalone.html), [Next data security](https://nextjs.org/docs/app/guides/data-security), [OpenNext Cloudflare](https://opennext.js.org/cloudflare), [Playwright assertions](https://playwright.dev/docs/test-assertions).
