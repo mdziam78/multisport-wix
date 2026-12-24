@@ -31,7 +31,7 @@ CLI wygenerowało `20261224095742_elite_appearance.sql`, zastępującą wyłącz
 | LOCAL Next/OpenNext/dry-run | exit 0; katalogi trzech szablonów poza LOCAL/PREVIEW zwracają 404 |
 | Izolowane CI, zwykłe A/B/anon | wszystkie 5 kontroli 5ea69c3 i c5ada9f SUCCESS; szczegóły poniżej |
 | Hostowane API | oczekuje na wpisanie danych lokalnie po wdrożeniu; migracja zweryfikowana |
-| Hostowane UI / dokładny SHA | deploy c5ada9f w toku; testy jeszcze niewykonane |
+| Hostowany katalog / dokładny SHA | c5ada9f3c6444ab94f9720d7080dceab3777c472; deploy/verify/90 UI PASS; prywatny test trwa |
 
 Korpus wspólny obejmuje wszystkie pięć legalnych ELITE, nielegalne pary między wszystkimi katalogami, nieznane identyfikatory, CSS i częściowe appearance. Testy UI: pięć palet ×360/768/1440×full/minimal, axe WCAG A/AA, klawiatura/fokus i overflow; porównanie tych samych pól treści i mediów w trzech różnych layoutach. Formularze z rzeczywistymi potwierdzonymi sesjami sprawdzają POWER→ELITE→BALANCE→POWER, wszystkie kierunki domyślnych bez zapisu, pięć zapisów/odświeżeń/miniatur/full preview, niezmienność treści, historii i aktywnego snapshotu, konflikt, niedozwolone pola/pary i Origin. Snapshot ELITE po jawnej operacji istniejącego API zachowuje wygląd po dalszych zmianach draftu. Test publikacji wykonuje się wyłącznie w izolowanym CI.
 
@@ -43,10 +43,21 @@ Wszystkie 5 CI dla **c5ada9f3c6444ab94f9720d7080dceab3777c472** również SUCCES
 
 Przygotowano `node --experimental-strip-types tests/power-preview.mjs --elite --browser`: zwykłe hostowane A/B/anon API, następnie nowa, odrębna przeglądarka Playwright z normalnym ręcznym logowaniem Cloudflare Access. Aplikacyjna sesja A pochodzi z rzeczywistego signInWithPassword i oficjalnego adaptera SSR, jak w CI; bez tworzenia tokenów, profilu osobistego Chrome, eksportu Access lub zmiany ochrony. Hostowane UI sprawdza sześć niezapisanych przełączeń, pięć zapisów/odświeżeń/miniatur/full preview i cykl POWER→ELITE→BALANCE→POWER, axe/overflow 360/768/1440, niezmienną treść/historię/publikację i brak zmian B. Nie publikuje/wycofuje/przywraca snapshotów. Przywraca tylko początkowy appearance przez zwykły RPC/CAS, sesje i hasła tylko w pamięci. Raport zapisuje bezpieczne wyniki API/UI osobno, bez danych, cookies, screenshotów lub trace. Kontrole te oczekują na wdrożony ELITE i wpisanie danych przez właściciela, nie są jeszcze PASS.
 
+Pierwsza hostowana próba 24.12.2026 10:22:26–10:31:15 UTC zakończyła się `failed`, stage `login`, przed testami API i automatycznym prywatnym UI. Nie zapisano wyniku PASS i nie odczytywano danych wpisywanych w terminalu. Helper doprecyzowano o bezpieczne etapy consent/credentials-A/B/login-A/B i zamknięte kody błędów Auth (bez wiadomości serwera, danych, haseł lub tokenów). Okno ELITE ma własny tytuł; ochrona potwierdzonych tożsamości i wszystkie asercje pozostają bez zmian. Ponowienie wymaga lokalnego wpisania prawidłowych danych kontrolowanych kont, bez przekazywania ich w czacie.
+
 Zastosowano skille Supabase, Cloudflare Workers best practices i Wrangler. Zweryfikowano [changelog Supabase](https://supabase.com/changelog.md), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) i [OpenNext na Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/). Zachowano wersje zależności i konfigurację chronionego PREVIEW.
 
 ## Dostarczenie i rollback
 
-Katalog `/elite?palette=gold|sky|burgundy|emerald|ivory&example=full|minimal` używa rzeczywistego renderera i oznaczonych danych syntetycznych, tylko LOCAL/PREVIEW; poza nimi 404. Docelowy host: `https://multisport-wix-preview.mdziam.workers.dev/elite`; panel `/app`, pełny podgląd `/app/podglad?source=draft`. Nowy kod jeszcze niewdrożony.
+[Chronione wdrożenie](https://github.com/mdziam78/multisport-wix/actions/runs/51564394716) zakończone SUCCESS 24.12.2026 o 10:23 UTC. Worker zaktualizowany o 10:21 UTC. Verify:preview potwierdził dokładny SHA **c5ada9f3c6444ab94f9720d7080dceab3777c472**, Access, HTTP/noindex, Supabase Data API i RPC. Na rzeczywistym Workerze **90 Playwright PASS**: 33 ELITE, 33 BALANCE, 16 POWER oraz 8 renderera/granicy anonimowego dostępu. To osobne od zwykłego hostowanego API i prywatnego UI. Wszystkie 5 kontroli późniejszego raportu/nazwy migracji `e76a819` także SUCCESS: build 51564582307, Auth 51564582343, UI 51564582319, dashboard 51564582333, model 51564582325. Nie zmieniono wdrożonego kodu.
+
+Rzeczywiste adresy, dostępne przez istniejące logowanie PREVIEW:
+
+- [Moja strona — wybór i miniatura](https://multisport-wix-preview.mdziam.workers.dev/app).
+- [Pełny prywatny podgląd draftu](https://multisport-wix-preview.mdziam.workers.dev/app/podglad?source=draft).
+- ELITE: [Złoto](https://multisport-wix-preview.mdziam.workers.dev/elite?palette=gold), [Błękit](https://multisport-wix-preview.mdziam.workers.dev/elite?palette=sky), [Bordo](https://multisport-wix-preview.mdziam.workers.dev/elite?palette=burgundy), [Szmaragd](https://multisport-wix-preview.mdziam.workers.dev/elite?palette=emerald), [Kość słoniowa](https://multisport-wix-preview.mdziam.workers.dev/elite?palette=ivory).
+- Te same pełne/minimalne dane: `/elite`, [POWER](https://multisport-wix-preview.mdziam.workers.dev/power?palette=lime) i [BALANCE](https://multisport-wix-preview.mdziam.workers.dev/balance?palette=sage); `&example=minimal` przełącza na dokument minimalny.
+
+Katalog `/elite?palette=gold|sky|burgundy|emerald|ivory&example=full|minimal` używa rzeczywistego renderera i oznaczonych danych syntetycznych, tylko LOCAL/PREVIEW; poza nimi 404. [PR #40](https://github.com/mdziam78/multisport-wix/pull/40). Hostowany test zwykłego API i prywatnego UI został uruchomiony w lokalnym terminalu; wynik jeszcze oczekiwany, nie PASS. Osobny formalny odbiór wyglądu i działania pięciu palet przez właściciela nadal wymagany.
 
 Rollback wyłącznie do sprawdzonej wersji obsługującej legalnie zapisane warianty lub selektywnie zmiany UI. Po legalnych zapisach ELITE zachować jego renderer, katalog, typy i addytywną walidację aplikacji/bazy; nie cofać do POWER/BALANCE-only ani nie usuwać historii lub przepisywać snapshotów. Bez zmian Access/DNS/SMTP i produkcji. MS-03-03 i cały MS-06-01 pozostają poza odbiorem. Nie rozpoczęto następnego etapu. ACCEPTANCE.md dopiero po wyraźnym odbiorze właściciela.
