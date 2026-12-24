@@ -22,6 +22,8 @@ export async function runEliteBrowser(a,b,{origin,url,key}) {
     const history=await rpc(a,'site_history',{p_site_id:before.site.id,p_limit:50});
     const publication=await rpc(a,'site_current_publication',{p_site_id:before.site.id});
     await pa.goto(origin+'/app');
+    await pa.getByLabel('Niebieski',{exact:true}).check();
+    await expect(pa.getByText('Niezapisane ustawienia. Zapisz wygląd, aby zaktualizować podgląd.',{exact:true})).toBeVisible();
     await pa.getByLabel('Szablon',{exact:true}).focus();await pa.keyboard.press('ArrowDown');await pa.keyboard.press('ArrowDown');
     await expect(pa.getByLabel('Szablon',{exact:true})).toHaveValue('elite');
     await expect(pa.getByLabel('Złoto',{exact:true})).toBeChecked();
