@@ -59,3 +59,12 @@ add('appearance empty draft',p=>p.appearance={},true,false);
 add('appearance partial POWER',p=>p.appearance={variant:'power'},true,false);
 add('appearance partial palette',p=>p.appearance={color:'violet'},true,false);
 add('appearance arbitrary CSS',p=>p.appearance={variant:'power',color:'lime',css:'display:none'});
+for (const color of ['sage','teal','lavender','terracotta','navy']) {
+  add('BALANCE '+color,p=>p.appearance={variant:'balance',color},true,true);
+  add('POWER rejects BALANCE '+color,p=>p.appearance={variant:'power',color});
+  add('reference rejects BALANCE '+color,p=>p.appearance={variant:'reference',color});
+}
+for (const color of ['lime','blue','violet','coral','graphite','energy','unknown','#fff','Szałwia','__proto__']) add('invalid BALANCE '+color,p=>p.appearance={variant:'balance',color});
+add('appearance partial BALANCE',p=>p.appearance={variant:'balance'},true,false);
+add('appearance partial BALANCE palette',p=>p.appearance={color:'sage'},true,false);
+add('BALANCE arbitrary CSS',p=>p.appearance={variant:'balance',color:'sage',css:'display:none'});

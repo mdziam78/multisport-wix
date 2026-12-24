@@ -2,7 +2,7 @@ name: Dashboard real accounts
 on:
   pull_request:
     branches: [main]
-    paths: ['src/features/dashboard/**', 'src/page-engine/**', 'src/app/app/**', 'supabase/**', 'tests/dashboard*', 'tests/power*', '.github/workflows/dashboard.yml']
+    paths: ['src/features/dashboard/**', 'src/page-engine/**', 'src/app/app/**', 'supabase/**', 'tests/dashboard*', 'tests/power*', 'tests/balance*', '.github/workflows/dashboard.yml']
   workflow_dispatch:
 permissions:
   contents: read

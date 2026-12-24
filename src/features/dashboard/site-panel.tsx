@@ -5,7 +5,7 @@ import { validatePage } from "@/page-engine/document";
 import { siteSummary, dashboardDate } from "./model";
 import type { getDashboardSite } from "./server";
 import { AppearanceForm } from "./appearance-form";
-import { isPowerPalette, powerPalettes } from "@/page-engine/appearance.mjs";
+import { isPowerPalette, powerPalettes, isBalancePalette, balancePalettes } from "@/page-engine/appearance.mjs";
 
 export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboardSite>> }) {
   if (data.state === "error") return <Card><CardHeader><CardTitle>Nie udało się odczytać strony</CardTitle><CardDescription>Spróbuj ponownie. Nie zmieniono zapisanych danych.</CardDescription></CardHeader><CardContent><Button asChild variant="outline"><a href="/app">Spróbuj ponownie</a></Button></CardContent></Card>;
@@ -17,6 +17,7 @@ export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboa
   const current = rawAppearance && !Array.isArray(rawAppearance) && typeof rawAppearance === "object" && typeof rawAppearance.variant === "string" && typeof rawAppearance.color === "string"
     ? { variant: rawAppearance.variant, color: rawAppearance.color } : null;
   const currentPower = current?.variant === "power" && isPowerPalette(current.color) ? powerPalettes[current.color] : null;
+  const currentBalance = current?.variant === "balance" && isBalancePalette(current.color) ? balancePalettes[current.color] : null;
   return <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
     <Card className="min-w-0">
       <CardHeader><CardTitle className="break-words text-2xl">{summary.name}</CardTitle><CardDescription>{summary.status}</CardDescription></CardHeader>
@@ -27,7 +28,7 @@ export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboa
         </dl>
         <section aria-labelledby="appearance-heading" className="rounded-lg border border-border p-4">
           <h2 id="appearance-heading" className="font-semibold">Wygląd strony</h2>
-          <p className="mt-2 text-sm">Zapisany wygląd: {currentPower ? `POWER · ${currentPower.name}` : current?.variant === "reference" ? "Referencyjny · ENERGY" : "Nieuzupełniony"}</p>
+          <p className="mt-2 text-sm">Zapisany wygląd: {currentPower ? `POWER · ${currentPower.name}` : currentBalance ? `BALANCE · ${currentBalance.name}` : current?.variant === "reference" ? "Referencyjny · ENERGY" : "Nieuzupełniony"}</p>
           {validatePage(owned.draft.payload, "draft").ok ? <AppearanceForm revision={owned.draft.revision} current={current} /> : <p className="mt-3 text-sm text-muted-foreground">Ta wersja dokumentu wymaga uzupełnienia przed zapisem wyglądu. Dane pozostają bez zmian.</p>}
         </section>
         <div className="flex flex-wrap gap-3"><Button disabled aria-describedby="edit-unavailable">Edytuj stronę</Button>{page.ok && <Button asChild variant="outline"><Link href="/app/podglad?source=draft">Otwórz podgląd</Link></Button>}</div>

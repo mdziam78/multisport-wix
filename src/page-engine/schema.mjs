@@ -1,6 +1,6 @@
 // Canonical business schema. Both PostgreSQL and standalone JS are generated
 // from this module; no runtime compilation/eval on Cloudflare Workers.
-import { powerPalettes } from './appearance.mjs';
+import { powerPalettes, balancePalettes } from './appearance.mjs';
 export const mediaManifest = {
   version: 1,
   assets: { 'demo-gym-v1': { src: '/page-engine-media/gym.jpg', width: 1200, height: 800 } },
@@ -11,6 +11,7 @@ const object = (properties, required = Object.keys(properties)) => ({ type: 'obj
 const image = object({ asset: { enum: Object.keys(mediaManifest.assets) }, alt: text(200) });
 const referenceAppearance = object({ variant: { const: 'reference' }, color: { const: 'energy' } });
 const powerAppearance = object({ variant: { const: 'power' }, color: { enum: Object.keys(powerPalettes) } });
+const balanceAppearance = object({ variant: { const: 'balance' }, color: { enum: Object.keys(balancePalettes) } });
 export const publishedSchema = {
   $schema: 'http://json-schema.org/draft-07/schema#',
   ...object({
@@ -30,7 +31,7 @@ export const publishedSchema = {
       area: text(300, 0),
     }, []), anyOf: [{ required: ['email'] }, { required: ['phone'] }, { required: ['website'] }] },
     pricing: { type: 'array', maxItems: 6, items: object({ serviceIndex: { type: 'integer', minimum: 0, maximum: 5 }, amount: { type: 'integer', minimum: 0, maximum: 100000000 }, currency: { const: 'PLN' }, unit: text(50, 0) }, ['serviceIndex', 'amount', 'currency']) },
-    appearance: { anyOf: [referenceAppearance, powerAppearance] },
+    appearance: { anyOf: [referenceAppearance, powerAppearance, balanceAppearance] },
   }, ['schemaVersion', 'business', 'services', 'hero', 'contact', 'appearance']),
 };
 function partial(schema) {
@@ -41,4 +42,4 @@ function partial(schema) {
 export const draftSchema = partial(publishedSchema);
 // Partial documents keep valid variant/palette pairs. Empty appearance remains
 // a valid incomplete draft; unlike published documents it need not have both fields.
-draftSchema.properties.appearance = { anyOf: [partial(referenceAppearance), partial(powerAppearance)] };
+draftSchema.properties.appearance = { anyOf: [partial(referenceAppearance), partial(powerAppearance), partial(balanceAppearance)] };

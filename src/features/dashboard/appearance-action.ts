@@ -4,7 +4,7 @@ import { requireIdentity } from "@/features/auth/identity";
 import { actionOrigin } from "@/features/auth/origin";
 import { getOwnedSite, saveDraft } from "@/features/sites/server";
 import { SiteError } from "@/features/sites/validation";
-import { isPowerPalette } from "@/page-engine/appearance.mjs";
+import { isAppearance } from "@/page-engine/appearance.mjs";
 
 export type AppearanceState = { status: "idle" | "saved" | "error" | "conflict"; message?: string };
 export async function saveAppearance(_previous: AppearanceState, form: FormData): Promise<AppearanceState> {
@@ -14,7 +14,7 @@ export async function saveAppearance(_previous: AppearanceState, form: FormData)
   if ([...form.keys()].some(k => !["variant", "color", "revision"].includes(k) && !k.startsWith("$ACTION_"))) return invalid;
   if (["variant", "color", "revision"].some(k => form.getAll(k).length !== 1)) return invalid;
   const variant = form.get("variant"), color = form.get("color"), rawRevision = form.get("revision");
-  if (variant !== "power" || !isPowerPalette(color) || typeof rawRevision !== "string" || !/^[1-9]\d*$/.test(rawRevision) || !Number.isSafeInteger(Number(rawRevision))) return invalid;
+  if (typeof variant !== "string" || typeof color !== "string" || !isAppearance(variant, color) || typeof rawRevision !== "string" || !/^[1-9]\d*$/.test(rawRevision) || !Number.isSafeInteger(Number(rawRevision))) return invalid;
   try {
     const owned = await getOwnedSite();
     if (!owned) return { status: "error", message: "Nie masz jeszcze strony. Nie zapisano ustawień." };
