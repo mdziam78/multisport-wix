@@ -1,6 +1,6 @@
 # MS-04-02 — realizacja BALANCE v1.0
 
-Data: 23.12.2026. Wykonawca: Codex. Status: implementacja i chronione PREVIEW dostępne; końcowa weryfikacja zablokowana dostępem do zwykłych hostowanych kont A/B oraz prywatnego UI. Bez odbioru.
+Realizacja: 23.12.2026. Wykonawca: Codex. Status: ODEBRANE przez właściciela 24.12.2026 w zakresie aktualnego kodu — [ACCEPTANCE.md](ACCEPTANCE.md). Poniżej historyczny raport weryfikacji. Brakujący wynik hostowanego API A/B/anon nie został uznany za PASS; nie deklaruje się dodatkowego automatycznego testu prywatnego UI na Workerze.
 [Kontrakt](CONTRACT.md) zatwierdzony przez właściciela w rozmowie. [Karta Trello](https://trello.com/c/d5QDCpcl).
 Gałąź `ms-04-02-balance` od aktualnego `origin/main` `7966b041968f2c169dcde18601aa684ea82b137e`.
 Brakujące dokumenty `6083ab0` i `4ab871a` włączono jako `8daa6ae` i `fd46829`; poza dokumentacją nie powielano POWER.

@@ -1,5 +1,5 @@
 import { draft, published } from './validators.mjs';
-import type { PowerPalette, BalancePalette } from './appearance.mjs';
+import type { PowerPalette, BalancePalette, ElitePalette } from './appearance.mjs';
 
 export type PageImage = { asset: 'demo-gym-v1'; alt: string };
 export type PageDocument = {
@@ -10,7 +10,7 @@ export type PageDocument = {
   hero: PageImage; logo?: PageImage; gallery?: PageImage[];
   contact: { email?: string; phone?: string; website?: string; area?: string };
   pricing?: { serviceIndex: number; amount: number; currency: 'PLN'; unit?: string }[];
-  appearance: { variant: 'reference'; color: 'energy' } | { variant: 'power'; color: PowerPalette } | { variant: 'balance'; color: BalancePalette };
+  appearance: { variant: 'reference'; color: 'energy' } | { variant: 'power'; color: PowerPalette } | { variant: 'balance'; color: BalancePalette } | { variant: 'elite'; color: ElitePalette };
 };
 export type PageIssue = { code: string; path: string; message: string };
 export type PageResult = { ok: true; document: PageDocument } | { ok: false; issues: PageIssue[] };

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import {powerPalettes, balancePalettes} from '../src/page-engine/appearance.mjs';
+import {powerPalettes, balancePalettes, elitePalettes} from '../src/page-engine/appearance.mjs';
 
 export async function runPowerApi(a,b,anon,{variant='power'}={}) {
-  const palettes=variant==='balance'?balancePalettes:powerPalettes;
+  const palettes=variant==='elite'?elitePalettes:variant==='balance'?balancePalettes:powerPalettes;
   const rpc=async(sdk,name,args={})=>{const r=await sdk.rpc(name,args);assert.ok(!r.error,`POWER RPC ${name} failed`);return r.data;};
   const initial=await rpc(a,'site_get'), other=await rpc(b,'site_get');
   assert.ok(initial&&other&&initial.site.owner_id!==other.site.owner_id,'POWER needs two different controlled site owners');
-  assert.ok(/^MS-(03-03|06-01|04-01|04-02) /.test(initial.draft.payload.business?.name??''),'Appearance tests only change marked synthetic drafts');
+  assert.ok(/^MS-(03-03|06-01|04-01|04-02|04-03) /.test(initial.draft.payload.business?.name??''),'Appearance tests only change marked synthetic drafts');
   const history=await rpc(a,'site_history',{p_site_id:initial.site.id,p_limit:50});
   const publication=await rpc(anon,'site_current_publication',{p_site_id:initial.site.id});
   let count=0;
@@ -21,7 +21,7 @@ export async function runPowerApi(a,b,anon,{variant='power'}={}) {
       assert.deepEqual(await rpc(a,'site_history',{p_site_id:initial.site.id,p_limit:50}),history);count++;
     }
     const current=await rpc(a,'site_get');
-    for(const appearance of [{variant:'balance',color:'lime'},{variant:'power',color:'energy'},{variant:'reference',color:'blue'},{variant:'power',color:'lime',css:'color:red'},...(variant==='balance'?[{variant:'power',color:'sage'},{variant:'balance',color:'unknown'},{variant:'elite',color:'sage'},{variant:'balance',color:'sage',css:'color:red'}]:[])]) {
+    for(const appearance of [{variant:'balance',color:'lime'},{variant:'power',color:'energy'},{variant:'reference',color:'blue'},{variant:'power',color:'lime',css:'color:red'},...(variant==='balance'?[{variant:'power',color:'sage'},{variant:'balance',color:'unknown'},{variant:'elite',color:'sage'},{variant:'balance',color:'sage',css:'color:red'}]:[]),...(variant==='elite'?[...Object.keys({...powerPalettes,...balancePalettes}).map(color=>({variant:'elite',color})),{variant:'unknown',color:'gold'},{variant:'elite',color:'__proto__'},{variant:'power',color:'gold'},{variant:'balance',color:'ivory'},{variant:'elite',color:'gold',css:'color:red'}]:[])]) {
       const r=await a.rpc('site_save_draft',{p_site_id:initial.site.id,p_expected_revision:current.draft.revision,p_format_version:1,p_payload:{...current.draft.payload,appearance}});
       assert.equal(r.error?.code,'22023');assert.deepEqual(await rpc(a,'site_get'),current);count++;
     }

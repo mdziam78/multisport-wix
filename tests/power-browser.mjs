@@ -22,7 +22,7 @@ export async function runPowerBrowser(a,b,{origin,url,key,empty=false}) {
     }
     const before=await rpc(a,'site_get'), publication=await rpc(a,'site_current_publication',{p_site_id:before.site.id});
     assert.ok(before?.draft.payload.business.name.startsWith('MS-06-01 '));
-    assert.deepEqual(await pa.getByLabel('Szablon',{exact:true}).locator('option:not([disabled])').allTextContents(),['POWER','BALANCE']);
+    assert.deepEqual(await pa.getByLabel('Szablon',{exact:true}).locator('option:not([disabled])').allTextContents(),['POWER','BALANCE','ELITE']);
     await pa.getByLabel('Szablon',{exact:true}).selectOption('power');await pa.getByLabel('Niebieski',{exact:true}).check();
     await pa.getByLabel('Niebieski',{exact:true}).focus();await pa.keyboard.press('ArrowRight');
     await expect(pa.getByLabel('Fiolet',{exact:true})).toBeChecked();
