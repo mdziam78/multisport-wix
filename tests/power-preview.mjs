@@ -6,7 +6,9 @@ import {runPowerApi} from './power-api.mjs';
 nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const nativeInput=process.argv.includes('--credentials-stdin');
-const balance=process.argv.includes('--balance'), contract=balance?'MS-04-02':'MS-04-01', label=balance?'BALANCE':'POWER';
+const balance=process.argv.includes('--balance'), elite=process.argv.includes('--elite');
+if(balance&&elite) throw new Error('Choose exactly one template suite');
+const variant=elite?'elite':balance?'balance':'power', contract=elite?'MS-04-03':balance?'MS-04-02':'MS-04-01', label=variant.toUpperCase();
 if(url!=='https://mqghzirkukunddwlktig.supabase.co'||!key?.startsWith('sb_publishable_')||(!nativeInput&&!process.stdin.isTTY)) throw new Error('Use an interactive Node terminal or the native test dialog for the dedicated PREVIEW project. Never send passwords to chat.');
 async function line(question) {
   const rl=createInterface({input:process.stdin,output:process.stdout});
@@ -37,7 +39,7 @@ try {
     const sdk=client();const result=await sdk.auth.signInWithPassword({email:entry.email,password:entry.password});entry.password='';
     if(result.error||!result.data.user?.email_confirmed_at||result.data.user.is_anonymous) throw new Error('Normal Auth login failed');clients.push(sdk);
   }
-  stage='appearance-api';const count=await runPowerApi(clients[0],clients[1],client(),{variant:balance?'balance':'power'});
+  stage='appearance-api';const count=await runPowerApi(clients[0],clients[1],client(),{variant});
   report={contract,status:'passed',environment:'hosted PREVIEW Supabase, ordinary A/B/anon API; no hosted browser claim',startedAt,finishedAt:new Date().toISOString(),count};
 } catch {
   report={contract,status:'failed',stage,environment:'hosted PREVIEW Supabase',startedAt,finishedAt:new Date().toISOString(),message:`${label} hosted test failed; no credentials, response or assertion diff logged.`};process.exitCode=1;

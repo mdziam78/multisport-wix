@@ -1,0 +1,44 @@
+# MS-04-03 — realizacja ELITE v1.0
+
+Data: 24.12.2026. Wykonawca: Codex. Status: w realizacji, bez odbioru.
+[Kontrakt](CONTRACT.md) zatwierdzony przez właściciela w rozmowie. [Karta Trello](https://trello.com/c/DHs11K54).
+Gałąź `ms-04-03-elite` od aktualnego `origin/main` `add00861a7acba14474ecfee7c29f4bce51c1ecc`.
+Brakujące dokumenty: odbiór BALANCE `63e7b88` włączony jako `69dc9ad`, kontrakt ELITE `747dbc1` jako `57d4648`. Nie powielano istniejącego kodu POWER/BALANCE. Zakres ich odbiorów i ograniczenia dowodów pozostają zgodne z ACCEPTANCE.md.
+
+## Renderer i integracja
+
+ELITE ma osobny renderer i lokalne tokeny `--elite-*`: głębokie ciemne powierzchnie, centralne typograficzne Hero z szerokim zdjęciem poniżej, cienkie obramowania, dwukolumnową ofertę i centralny kontakt. Dane firmy, opisy, oferta, ceny i media pochodzą ze wspólnego dokumentu oraz dotychczasowego zaufanego resolvera. Brak sztywnych danych firmy, opinii, statystyk, formularza udającego wysłanie i automatycznej zmiany zdjęcia.
+
+Palety: Złoto `gold` (#d4b77a), Błękit `sky` (#79b5e0), Bordo `burgundy` (#a44962), Szmaragd `emerald` (#397d66), Kość słoniowa `ivory` (#eee7d7). Domyślna Złoto. Akcent, tekst na akcencie i fokus pochodzą wyłącznie z zaufanego katalogu; jaśniejsze highlight służą tekstom i fokusowi na ciemnych powierzchniach. ELITE dostępny bez warunków planu; nie dodano systemu planów lub płatności.
+
+Rozszerzono istniejący katalog, union dokumentu, wybór PageRenderer i kontrolki dashboardu. Przełączenie POWER/BALANCE/ELITE zmienia tylko niezapisany formularz i ustawia Limonkę/Szałwię/Złoto. Dopiero istniejąca Server Action zapisuje appearance własnego draftu, nadal requireIdentity, Origin, zamknięte pola, oczekiwana rewizja i RPC/CAS/RLS. Nie zmieniano jej kodu. Miniatura i pełny podgląd odczytują zapis przez wspólny renderer. GET nie tworzy strony. Brak automatycznej publikacji.
+
+Nie modyfikowano rendererów, CSS i definicji dziesięciu palet POWER/BALANCE ani komponentów/stylów/zasobów landing. Dotychczasowy referencyjny renderer pozostaje dla starszych dokumentów. Nawigacja nadal Moja strona oraz Kontakty z witryny; brak rozszerzeń kreatora, uploadów, adresacji/QR, kontaktów, planów/płatności, statystyk lub AI.
+
+## Model i migracja
+
+`format_version=1` i `schemaVersion:1` bez zmian. Kanoniczny JSON Schema dopuszcza wyłącznie legalne pary ELITE; reference/energy oraz dziesięć odebranych palet pozostają bez zmian. Niepełne drafty zachowane. Standalone validators i nowa migracja używają tego samego schematu; istniejących zastosowanych migracji nie edytowano.
+
+CLI wygenerowało `20261224095742_elite_appearance.sql`, zastępującą wyłącznie prywatną page_schema (invoker/immutable), bez DML, nowych RPC, grantów lub zmian RLS. Hostowana migracja dopiero po wszystkich wymaganych pozytywnych kontrolach izolowanych. Przed zmianami potwierdzono 6 zgodnych migracji, 2 strony/2 drafty/22 snapshoty/0 aktywnych i RLS/FORCE RLS trzech tabel. Advisors: tylko zastane Leaked Password Protection. Metadane admina nie są dowodem izolacji zwykłych sesji.
+
+## Kontrole — stan roboczy
+
+| Środowisko | Wynik |
+| --- | --- |
+| LOCAL walidacja aplikacji i argumentów | 152 PASS |
+| LOCAL typecheck i lint | exit 0 |
+| LOCAL UI | w toku: 33 ELITE i regresje POWER/BALANCE/renderer/landing |
+| LOCAL Next/OpenNext/dry-run | oczekuje |
+| Izolowane CI, zwykłe A/B/anon | oczekuje |
+| Hostowane API | oczekuje na zielone CI i migrację; właściciel potwierdził gotowość wpisania danych lokalnie |
+| Hostowane UI / dokładny SHA | oczekuje, bez nowego deploya |
+
+Korpus wspólny obejmuje wszystkie pięć legalnych ELITE, nielegalne pary między wszystkimi katalogami, nieznane identyfikatory, CSS i częściowe appearance. Testy UI: pięć palet ×360/768/1440×full/minimal, axe WCAG A/AA, klawiatura/fokus i overflow; porównanie tych samych pól treści i mediów w trzech różnych layoutach. Formularze z rzeczywistymi potwierdzonymi sesjami sprawdzają POWER→ELITE→BALANCE→POWER, wszystkie kierunki domyślnych bez zapisu, pięć zapisów/odświeżeń/miniatur/full preview, niezmienność treści, historii i aktywnego snapshotu, konflikt, niedozwolone pola/pary i Origin. Snapshot ELITE po jawnej operacji istniejącego API zachowuje wygląd po dalszych zmianach draftu. Test publikacji wykonuje się wyłącznie w izolowanym CI.
+
+Zastosowano skille Supabase, Cloudflare Workers best practices i Wrangler. Zweryfikowano [changelog Supabase](https://supabase.com/changelog.md), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) i [OpenNext na Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/). Zachowano wersje zależności i konfigurację chronionego PREVIEW.
+
+## Dostarczenie i rollback
+
+Katalog `/elite?palette=gold|sky|burgundy|emerald|ivory&example=full|minimal` używa rzeczywistego renderera i oznaczonych danych syntetycznych, tylko LOCAL/PREVIEW; poza nimi 404. Docelowy host: `https://multisport-wix-preview.mdziam.workers.dev/elite`; panel `/app`, pełny podgląd `/app/podglad?source=draft`. Nowy kod jeszcze niewdrożony.
+
+Rollback wyłącznie do sprawdzonej wersji obsługującej legalnie zapisane warianty lub selektywnie zmiany UI. Po legalnych zapisach ELITE zachować jego renderer, katalog, typy i addytywną walidację aplikacji/bazy; nie cofać do POWER/BALANCE-only ani nie usuwać historii lub przepisywać snapshotów. Bez zmian Access/DNS/SMTP i produkcji. MS-03-03 i cały MS-06-01 pozostają poza odbiorem. Nie rozpoczęto następnego etapu. ACCEPTANCE.md dopiero po wyraźnym odbiorze właściciela.

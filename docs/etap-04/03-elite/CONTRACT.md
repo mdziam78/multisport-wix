@@ -1,11 +1,11 @@
 # MS-04-03 — Szablon ELITE, palety i wybór w pulpicie
 
-Wersja 1.0 — PROJEKT DO AKCEPTACJI, 24.12.2026.
+Wersja 1.0 — ZATWIERDZONA do realizacji przez właściciela, 24.12.2026. Nie jest to odbiór implementacji.
 Wykonawca: Codex. Karta: https://trello.com/c/DHs11K54.
 Dokumentacja: `docs/etap-04/03-elite/`.
 Gałąź kontraktu: `docs/ms-04-03-elite-contract`. Przyszła gałąź realizacji: `ms-04-03-elite`.
 
-**Wyłącznie przygotowanie kontraktu. Nie rozpoczynać implementacji, SQL, zmian danych, testów implementacji ani wdrożeń bez wyraźnej zgody właściciela. Do akceptacji karta pozostaje „Pomysły”; nie tworzyć ACCEPTANCE.md.**
+**Właściciel wyraźnie zatwierdził MS-04-03 v1.0 w rozmowie 24.12.2026: „Zatwierdzam kontrakt MS-04-03 v1.0 — Szablon ELITE, palety i wybór w pulpicie. Przystąp do jego kompletnej realizacji”. Zakres pozostaje bez zmian; osobny odbiór rezultatu przez właściciela nadal wymagany.**
 
 ## 1. Cel i zależności
 
@@ -71,4 +71,4 @@ ELITE zamyka zakres trzech szablonów z etapu 04 po jego odrębnym odbiorze. Nie
 
 Praca na `ms-04-03-elite`, małe commity z ID i bieżące aktualizacje tej karty przy rozpoczęciu, zmianach, blokadzie, PR, deploy i odbiorze. Raport IMPLEMENTATION.md opisuje integrację, palety, wersje/migracje, wyniki i ograniczenia, SHA/PR/deploy, URL oraz bezpieczny rollback bez usuwania historii i unieważniania legalnie zapisanych wariantów.
 
-„Do odbioru” po działającym PREVIEW i dowodach; ACCEPTANCE.md i „Odebrane” dopiero po wyraźnym odbiorze właściciela. **Nie rozpoczynać implementacji ELITE przed akceptacją tego kontraktu ani kolejnego etapu bez osobnego polecenia.**
+„Do odbioru” po działającym PREVIEW i dowodach; ACCEPTANCE.md i „Odebrane” dopiero po wyraźnym odbiorze właściciela. Zatwierdzenie upoważnia do opisanego zakresu ELITE i chronionego PREVIEW. Nie rozpoczynać kolejnego etapu bez osobnego polecenia.

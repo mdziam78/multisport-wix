@@ -2,13 +2,13 @@
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { saveAppearance } from "./appearance-action";
-import { availableTemplates, powerPalettes, balancePalettes, isAppearance } from "@/page-engine/appearance.mjs";
+import { availableTemplates, powerPalettes, balancePalettes, elitePalettes, isAppearance } from "@/page-engine/appearance.mjs";
 
 export function AppearanceForm({ revision, current }: { revision: number; current: { variant: string; color: string } | null }) {
   const [state, action, pending] = useActionState(saveAppearance, { status: "idle" });
   const [variant, setVariant] = useState(current && isAppearance(current.variant, current.color) ? current.variant : "");
   const [color, setColor] = useState(current && isAppearance(current.variant, current.color) ? current.color : "lime");
-  const palettes = variant === "balance" ? balancePalettes : powerPalettes;
+  const palettes = variant === "elite" ? elitePalettes : variant === "balance" ? balancePalettes : powerPalettes;
   const dirty = Boolean(variant) && (variant !== current?.variant || color !== current?.color);
   return <form action={action} className="mt-4 space-y-4">
     <input type="hidden" name="revision" value={revision} />
@@ -18,7 +18,7 @@ export function AppearanceForm({ revision, current }: { revision: number; curren
         <select id="power-template" name="variant" required value={variant} onChange={event => { setVariant(event.target.value); setColor(availableTemplates.find(t => t.id === event.target.value)?.defaultPalette ?? "lime"); }} className="min-h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <option value="" disabled>Wybierz szablon</option>{availableTemplates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <p className="mt-2 text-sm text-muted-foreground">Dostępne szablony: POWER i BALANCE.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Dostępne szablony: POWER, BALANCE i ELITE.</p>
       </div>
       <fieldset disabled={!variant} className="min-w-0"><legend className="mb-2 text-sm font-semibold">Kolorystyka</legend><div className="flex flex-wrap gap-2">
         {Object.entries(palettes).map(([id, palette]) => <label key={id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
