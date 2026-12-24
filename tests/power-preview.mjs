@@ -3,12 +3,14 @@ import {createClient} from '@supabase/supabase-js';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createInterface,emitKeypressEvents} from 'node:readline';
 import {runPowerApi} from './power-api.mjs';
+import {runEliteHostedBrowser} from './elite-hosted-browser.mjs';
 nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const nativeInput=process.argv.includes('--credentials-stdin');
 const balance=process.argv.includes('--balance'), elite=process.argv.includes('--elite');
 if(balance&&elite) throw new Error('Choose exactly one template suite');
 const variant=elite?'elite':balance?'balance':'power', contract=elite?'MS-04-03':balance?'MS-04-02':'MS-04-01', label=variant.toUpperCase();
+const browserTest=elite&&process.argv.includes('--browser');
 if(url!=='https://mqghzirkukunddwlktig.supabase.co'||!key?.startsWith('sb_publishable_')||(!nativeInput&&!process.stdin.isTTY)) throw new Error('Use an interactive Node terminal or the native test dialog for the dedicated PREVIEW project. Never send passwords to chat.');
 async function line(question) {
   const rl=createInterface({input:process.stdin,output:process.stdout});
@@ -29,7 +31,7 @@ async function password(question) {
     process.stdin.on('keypress',handler);
   });
 }
-const startedAt=new Date().toISOString(),clients=[];let stage='login',report;
+const startedAt=new Date().toISOString(),clients=[];let stage='login',report,apiCount,hostedUi;
 function client(){return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store'})}});}
 try {
   const credentials=nativeInput?JSON.parse(readFileSync(0,'utf8')):{consent:await line(`${contract}: controlled synthetic A/B accounts only. Type TEST: `)==='TEST',accounts:[]};
@@ -39,10 +41,11 @@ try {
     const sdk=client();const result=await sdk.auth.signInWithPassword({email:entry.email,password:entry.password});entry.password='';
     if(result.error||!result.data.user?.email_confirmed_at||result.data.user.is_anonymous) throw new Error('Normal Auth login failed');clients.push(sdk);
   }
-  stage='appearance-api';const count=await runPowerApi(clients[0],clients[1],client(),{variant});
-  report={contract,status:'passed',environment:'hosted PREVIEW Supabase, ordinary A/B/anon API; no hosted browser claim',startedAt,finishedAt:new Date().toISOString(),count};
-} catch {
-  report={contract,status:'failed',stage,environment:'hosted PREVIEW Supabase',startedAt,finishedAt:new Date().toISOString(),message:`${label} hosted test failed; no credentials, response or assertion diff logged.`};process.exitCode=1;
+  stage='appearance-api';apiCount=await runPowerApi(clients[0],clients[1],client(),{variant});
+  if(browserTest) {stage='private-hosted-ui';hostedUi=await runEliteHostedBrowser(clients[0],clients[1],{url,key});}
+  report={contract,status:'passed',environment:browserTest?'hosted PREVIEW API and protected private Worker UI':'hosted PREVIEW Supabase, ordinary A/B/anon API; no hosted browser claim',startedAt,finishedAt:new Date().toISOString(),count:apiCount,...(hostedUi?{hostedUi}:{})};
+} catch (error) {
+  report={contract,status:'failed',stage:stage+(error?.safeStage?':'+error.safeStage:''),environment:'hosted PREVIEW',startedAt,finishedAt:new Date().toISOString(),...(apiCount?{api:{status:'passed',count:apiCount}}:{}),message:`${label} hosted test failed; no credentials, response or assertion diff logged.`};process.exitCode=1;
 } finally {
   for(const sdk of clients) await sdk.auth.signOut({scope:'local'});
   const path=`.cloudflare/${label.toLowerCase()}-preview-result.json`;

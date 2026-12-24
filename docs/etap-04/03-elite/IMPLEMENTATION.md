@@ -27,15 +27,19 @@ CLI wygenerowało `20261224095742_elite_appearance.sql`, zastępującą wyłącz
 | --- | --- |
 | LOCAL walidacja aplikacji i argumentów | 152 PASS |
 | LOCAL typecheck i lint | exit 0 |
-| LOCAL UI | w toku: 33 ELITE i regresje POWER/BALANCE/renderer/landing |
+| LOCAL UI | 98 PASS: 33 ELITE, 33 BALANCE, 16 POWER, 8 renderer i 8 landing; zrzuty ELITE desktop/mobile obejrzane |
 | LOCAL Next/OpenNext/dry-run | oczekuje |
-| Izolowane CI, zwykłe A/B/anon | oczekuje |
+| Izolowane CI, zwykłe A/B/anon | wszystkie 5 kontroli 5ea69c3 SUCCESS; szczegóły poniżej |
 | Hostowane API | oczekuje na zielone CI i migrację; właściciel potwierdził gotowość wpisania danych lokalnie |
 | Hostowane UI / dokładny SHA | oczekuje, bez nowego deploya |
 
 Korpus wspólny obejmuje wszystkie pięć legalnych ELITE, nielegalne pary między wszystkimi katalogami, nieznane identyfikatory, CSS i częściowe appearance. Testy UI: pięć palet ×360/768/1440×full/minimal, axe WCAG A/AA, klawiatura/fokus i overflow; porównanie tych samych pól treści i mediów w trzech różnych layoutach. Formularze z rzeczywistymi potwierdzonymi sesjami sprawdzają POWER→ELITE→BALANCE→POWER, wszystkie kierunki domyślnych bez zapisu, pięć zapisów/odświeżeń/miniatur/full preview, niezmienność treści, historii i aktywnego snapshotu, konflikt, niedozwolone pola/pary i Origin. Snapshot ELITE po jawnej operacji istniejącego API zachowuje wygląd po dalszych zmianach draftu. Test publikacji wykonuje się wyłącznie w izolowanym CI.
 
 Pierwszy CI b3f2866: build/Auth/model/RLS i 98 UI SUCCESS; dashboard wykonał 26 regresji, 11 formularzy POWER i 14 API POWER, ale zatrzymał się na pierwszej strzałce wyboru BALANCE (oczekiwano balance, pozostało power). Nie oznaczono pełnego przebiegu PASS. W teście BALANCE i ELITE dodano wcześniejszy rzeczywisty wybór Niebieskiego i oczekiwanie na komunikat niezapisanych ustawień jako dowód obsłużonego zdarzenia formularza przed użyciem klawiatury. Strzałki i asercje resetu palety/braku zapisu zachowane; bez zmian zabezpieczeń lub odebranych rendererów. Wynik ponowienia oczekiwany.
+
+Ponowny CI 5ea69c3: wszystkie 5 SUCCESS — [build](https://github.com/mdziam78/multisport-wix/actions/runs/51562925326), [Auth](https://github.com/mdziam78/multisport-wix/actions/runs/51562925357), [UI](https://github.com/mdziam78/multisport-wix/actions/runs/51562925347), [dashboard](https://github.com/mdziam78/multisport-wix/actions/runs/51562925470), [model/RLS](https://github.com/mdziam78/multisport-wix/actions/runs/51562925396). Dokładne liczby formularzy/API do uzupełnienia z logów. Nie zmieniano kodu aplikacji dla poprawienia testu klawiatury.
+
+Przygotowano `node --experimental-strip-types tests/power-preview.mjs --elite --browser`: zwykłe hostowane A/B/anon API, następnie nowa, odrębna przeglądarka Playwright z normalnym ręcznym logowaniem Cloudflare Access. Aplikacyjna sesja A pochodzi z rzeczywistego signInWithPassword i oficjalnego adaptera SSR, jak w CI; bez tworzenia tokenów, profilu osobistego Chrome, eksportu Access lub zmiany ochrony. Hostowane UI sprawdza sześć niezapisanych przełączeń, pięć zapisów/odświeżeń/miniatur/full preview i cykl POWER→ELITE→BALANCE→POWER, axe/overflow 360/768/1440, niezmienną treść/historię/publikację i brak zmian B. Nie publikuje/wycofuje/przywraca snapshotów. Przywraca tylko początkowy appearance przez zwykły RPC/CAS, sesje i hasła tylko w pamięci. Raport zapisuje bezpieczne wyniki API/UI osobno, bez danych, cookies, screenshotów lub trace. Kontrole te oczekują na wdrożony ELITE i wpisanie danych przez właściciela, nie są jeszcze PASS.
 
 Zastosowano skille Supabase, Cloudflare Workers best practices i Wrangler. Zweryfikowano [changelog Supabase](https://supabase.com/changelog.md), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) i [OpenNext na Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/). Zachowano wersje zależności i konfigurację chronionego PREVIEW.
 
