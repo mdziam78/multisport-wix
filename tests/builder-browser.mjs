@@ -13,7 +13,7 @@ export function syntheticImages(){
 }
 // Real Next routes + real Auth/RLS/R2 (local workerd in CI, remote R2 on PREVIEW).
 // No request interception, screenshots, trace, mocked storage or forged tokens.
-export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiComplete=()=>{},limits=true}){
+export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiComplete=()=>{},limits=true,secondaryOrigin}){
   const browser=await chromium.launch({headless:!hosted}),contexts=[];let api=0,ui=0,stage='setup';
   const rpc=async(sdk,name,args={})=>{const r=await sdk.rpc(name,args);assert.ok(!r.error,`Builder RPC ${name} failed`);return r.data;};
   async function context(sdk){const c=await browser.newContext({viewport:{width:1440,height:1000}});contexts.push(c);if(sdk){const jar=new Map(),ssr=createServerClient(url,key,{cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(v=>jar.set(v.name,v.value))}});const {data:{session}}=await sdk.auth.getSession();assert.ok(session);assert.equal((await ssr.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token})).error,null);await c.addCookies([...jar].map(([name,value])=>({name,value,url:origin,httpOnly:true,secure:hosted,sameSite:'Lax'})));}return c;}
@@ -63,7 +63,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     const bads=[[images.png,'image/jpeg'],[Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),'image/svg+xml'],[images.jpeg.subarray(0,35),'image/jpeg'],[Buffer.from('MZ executable'),'image/png'],[Buffer.alloc(5242881),'image/png']];
     for(const [bytes,mime] of bads){const r=await request(ca,'/app/api/media','post',bytes,{'content-type':mime});assert.ok([413,422].includes(r.status()),'Bad image must be rejected');api++;}
     const oversized=Buffer.from(images.png);oversized.writeUInt32BE(20000001,16);assert.equal((await request(ca,'/app/api/media','post',oversized,{'content-type':'image/png'})).status(),422);api++;
-    const burst=await Promise.all(Array.from({length:12},()=>request(ca,'/app/api/media','post',images.png,{'content-type':'image/png'})));assert.ok(burst.some(r=>r.status()===429));assert.ok(burst.filter(r=>r.status()===201).length<=10);for(const r of burst)if(r.status()===201)created.push({context:ca,id:(await r.json()).id});api++;
+    const burst=await Promise.all(Array.from({length:12},(_,i)=>ca.request.post((secondaryOrigin&&i%2?secondaryOrigin:origin)+'/app/api/media',{headers:{origin,'content-type':'image/png'},data:images.png})));assert.ok(burst.some(r=>r.status()===429));assert.ok(burst.filter(r=>r.status()===201).length<=10);for(const r of burst)if(r.status()===201){const id=(await r.json()).id;created.push({context:ca,id});assert.equal((await request(ca,'/app/api/media/'+id)).status(),200);}api++;
     // No ready records survive a failed object upload. Failed formats have been cleaned.
     const inventory=(await (await request(ca,'/app/api/media')).json()).items;assert.ok(inventory.every(m=>m.state==='ready'));api++;
     stage='private-hosted-ui';

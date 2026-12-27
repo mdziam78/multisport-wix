@@ -44,12 +44,15 @@ const digest=createHash('sha256').update(capability).digest('hex');
 execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:`insert into site_data.media_capability(token_hash) values('${digest}');`,stdio:['pipe','ignore','pipe']});
 const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,MEDIA_CAPABILITY:capability};delete env.APP_ENV;
 execFileSync('npm',['run','build'],{stdio:'inherit',env});
-const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port','3000'],{stdio:['ignore','ignore','pipe'],env,detached:true});
-server.stderr.on('data',chunk=>{for(const line of String(chunk).split('\n'))if(/^MS-05-01 media RPC (reserve|finish|delete|forget) code [A-Z0-9]{5}(?: query returned more than one row| more than one row returned by a subquery used as an expression| ON CONFLICT DO UPDATE command cannot affect row a second time)?$/.test(line))console.log(line);});
+const servers=[];
+async function startNext(port){
+  const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port',String(port)],{stdio:['ignore','pipe','pipe'],env,detached:true});servers.push(server);let reported=false;
+  server.stdout.on('data',chunk=>{if(/Ready in/.test(String(chunk)))reported=true;});
+  server.stderr.on('data',chunk=>{for(const line of String(chunk).split('\n'))if(/^MS-05-01 media RPC (reserve|finish|delete|forget) code [A-Z0-9]{5}(?: query returned more than one row| more than one row returned by a subquery used as an expression| ON CONFLICT DO UPDATE command cannot affect row a second time)?$/.test(line))console.log(line);});
+  for(let i=0;i<60;i++){if(server.exitCode!==null)break;try{if(reported&&(await fetch(`http://localhost:${port}/logowanie`)).ok)return server;}catch{}await delay(1000);}throw new Error('Owned isolated Next process did not start');
+}
 try {
-  let ready=false;
-  for(let i=0;i<60;i++) {try {if((await fetch(origin+'/logowanie')).ok){ready=true;break;}}catch{} await delay(1000);}
-  assert.ok(ready,'Dashboard Next did not start');
+  await startNext(3000);
   const a=await identity('a'),b=await identity('b');
   try {
     await runPowerBrowser(a,b,{origin,url,key,empty:true});
@@ -61,8 +64,9 @@ try {
     await runEliteBrowser(a,b,{origin,url,key});
     await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),{variant:'elite'});
     const builderA=await identity('builder-a'),builderB=await identity('builder-b');
-    try {await runBuilderBrowser(builderA,builderB,{origin,url,key});}
+    await startNext(3001);
+    try {await runBuilderBrowser(builderA,builderB,{origin,url,key,secondaryOrigin:'http://localhost:3001'});}
     finally {await builderA.auth.signOut({scope:'local'});await builderB.auth.signOut({scope:'local'});}
   }
   finally {await a.auth.signOut({scope:'local'});await b.auth.signOut({scope:'local'});}
-} finally {try {process.kill(-server.pid,'SIGTERM');}catch{server.kill();}}
+} finally {for(const server of servers){try {process.kill(-server.pid,'SIGTERM');}catch{server.kill();}}}
