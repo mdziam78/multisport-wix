@@ -18,9 +18,11 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
   const rpc=async(sdk,name,args={})=>{const r=await sdk.rpc(name,args);assert.ok(!r.error,`Builder RPC ${name} failed`);return r.data;};
   async function context(sdk){const c=await browser.newContext({viewport:{width:1440,height:1000}});contexts.push(c);if(sdk){const jar=new Map(),ssr=createServerClient(url,key,{cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(v=>jar.set(v.name,v.value))}});const {data:{session}}=await sdk.auth.getSession();assert.ok(session);assert.equal((await ssr.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token})).error,null);await c.addCookies([...jar].map(([name,value])=>({name,value,url:origin,httpOnly:true,secure:hosted,sameSite:'Lax'})));}return c;}
   const images=syntheticImages();
-  let ca,cb,cn,originalA,originalB,history,publication,created=[],cleanupOriginal;
+  let ca,cb,cn,originalA,originalB,history,publication,created=[],cleanupOriginal,historyB,publicationB;
   try{
     originalA=await rpc(a,'site_get');originalB=await rpc(b,'site_get');
+    historyB=originalB?await rpc(b,'site_history',{p_site_id:originalB.site.id,p_limit:50}):[];
+    publicationB=originalB?await rpc(b,'site_current_publication',{p_site_id:originalB.site.id}):null;
     if(hosted){assert.equal(originalA,null,'Hosted creation test requires controlled A without a page');assert.ok(!originalB||/^MS-/.test(originalB.draft.payload.business?.name??''),'Controlled synthetic B required');}
     ca=await context(a);cb=await context(b);cn=await context();
     const pa=await ca.newPage(),pb=await cb.newPage(),pn=await cn.newPage();
@@ -33,6 +35,13 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     for(const path of ['/app/api/media','/app/api/builder']){const denied=await request(cn,path,path.endsWith('builder')?'put':'get',path.endsWith('builder')?{}:undefined);assert.equal(denied.status(),401);}api++;
     const foreign=await request(ca,'/app/api/media','post',images.png,{'content-type':'image/png',origin:'https://untrusted.invalid'});assert.equal(foreign.status(),403);assert.equal((await request(ca,'/app/api/media')).ok(),true);api++;
     const spoof=await a.rpc('media_mutate',{p_op:'reserve'});assert.equal(spoof.error?.code,'42501');api++;
+    stage='private-hosted-ui:initial-create';
+    // A real UI upload can precede the first page. It must not create one.
+    await pa.getByRole('button',{name:'3. Materiały',exact:true}).click();
+    await pa.getByLabel('Zdjęcie główne',{exact:true}).setInputFiles({name:'synthetic.jpg',mimeType:'image/jpeg',buffer:images.jpeg});
+    await expect(pa.getByText('Plik gotowy. Zapisz wersję roboczą, aby zapamiętać wybór.',{exact:true})).toBeVisible();
+    const hero=(await (await request(ca,'/app/api/media')).json()).items[0];created.push({context:ca,id:hero.id});assert.equal(await rpc(a,'site_get'),null);ui++;
+    await pa.getByRole('button',{name:'1. Działalność',exact:true}).click();
     // First partial save through actual UI and then retry directly with stale zero.
     await pa.getByLabel('Nazwa działalności',{exact:true}).fill('MS-05-01 syntetyczna pracownia');
     await pa.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();
@@ -40,13 +49,10 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     await expect(pa.getByRole('region',{name:'Brakujące dane'})).toContainText('Zdjęcie główne');
     await pa.reload();await expect(pa.getByLabel('Nazwa działalności',{exact:true})).toHaveValue('MS-05-01 syntetyczna pracownia');ui++;
     let owned=await rpc(a,'site_get');assert.ok(owned);assert.equal(owned.site.active_publication_id,null);const site=owned.site.id;
+    stage='hosted-api';
     const invalid=await request(ca,'/app/api/builder','put',{revision:owned.draft.revision,fields:{owner_id:originalB?.site.owner_id??crypto.randomUUID()}});assert.equal(invalid.status(),422);
     const staleZero=await a.rpc('builder_save',{p_expected_revision:0,p_payload:{}});assert.equal(staleZero.error?.code,'40001');assert.equal((await rpc(a,'site_get')).site.id,site);api++;
     const upload=async(c,bytes,mime)=>{const r=await request(c,'/app/api/media','post',bytes,{'content-type':mime});assert.equal(r.status(),201,'Real upload failed');const item=await r.json();created.push({context:c,id:item.id});return item;};
-    await pa.getByRole('button',{name:'3. Materiały',exact:true}).click();
-    await pa.getByLabel('Zdjęcie główne',{exact:true}).setInputFiles({name:'synthetic.jpg',mimeType:'image/jpeg',buffer:images.jpeg});
-    await expect(pa.getByText('Plik gotowy. Zapisz wersję roboczą, aby zapamiętać wybór.',{exact:true})).toBeVisible();
-    const hero=(await (await request(ca,'/app/api/media')).json()).items[0];created.push({context:ca,id:hero.id});ui++;
     const logo=await upload(ca,images.png,'image/png'),webp=await upload(ca,images.webp,'image/webp');api+=3;
     const read=await request(ca,'/app/api/media/'+hero.id);assert.equal(read.status(),200);assert.equal(read.headers()['content-type'],'image/jpeg');assert.ok(read.headers()['cache-control'].includes('no-store'));assert.equal(read.headers()['x-content-type-options'],'nosniff');const clean=await read.body();assert.ok(images.jpeg.includes(Buffer.from('GPS'))&&!clean.includes(Buffer.from('Exif'))&&!clean.includes(Buffer.from('GPS')));api++;
     for(const c of [cb,cn]){const r=await request(c,'/app/api/media/'+hero.id);assert.ok([401,404].includes(r.status()));const d=await request(c,'/app/api/media/'+hero.id,'delete');assert.ok([401,404].includes(d.status()));}api++;
@@ -60,6 +66,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     const burst=await Promise.all(Array.from({length:12},()=>request(ca,'/app/api/media','post',images.png,{'content-type':'image/png'})));assert.ok(burst.some(r=>r.status()===429));assert.ok(burst.filter(r=>r.status()===201).length<=10);for(const r of burst)if(r.status()===201)created.push({context:ca,id:(await r.json()).id});api++;
     // No ready records survive a failed object upload. Failed formats have been cleaned.
     const inventory=(await (await request(ca,'/app/api/media')).json()).items;assert.ok(inventory.every(m=>m.state==='ready'));api++;
+    stage='private-hosted-ui';
     // Fill the complete document through the five real steps, using uploaded files.
     await pa.reload();await pa.getByLabel('Krótki opis',{exact:true}).fill('Syntetyczna oferta do testu kreatora.');
     await pa.getByRole('button',{name:'Dalej',exact:true}).click();await expect(pa.getByRole('heading',{name:'2. Oferta'})).toBeFocused();
@@ -75,7 +82,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     await rpc(a,'site_save_draft',{p_site_id:site,p_expected_revision:owned.draft.revision,p_format_version:1,p_payload:optional});
     await pa.goto(origin+'/app/edytuj?step=1');await pa.getByRole('button',{name:'Przesuń usługę 1 w dół',exact:true}).click();await pa.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(pa.getByText('Zapisano wersję roboczą. Nie opublikowano strony.',{exact:true})).toBeVisible();
     owned=await rpc(a,'site_get');assert.equal(owned.draft.payload.pricing[0].serviceIndex,1);assert.deepEqual(owned.draft.payload.gallery,optional.gallery);ui++;
-    await pa.getByRole('button',{name:'Usuń usługę 2',exact:true}).click();await pa.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(pa.getByRole('alert')).toContainText('powiązanej z cennikiem');assert.deepEqual(await rpc(a,'site_get'),owned);await pa.reload();ui++;
+    await pa.getByRole('button',{name:'Usuń usługę 2',exact:true}).click();await pa.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(pa.locator('#builder-form').getByRole('alert')).toContainText('powiązanej z cennikiem');assert.deepEqual(await rpc(a,'site_get'),owned);await pa.reload();ui++;
     cleanupOriginal=owned.draft.payload;
     history=await rpc(a,'site_history',{p_site_id:site,p_limit:50});publication=await rpc(a,'site_current_publication',{p_site_id:site});
     if(!hosted){assert.ok(url==='http://127.0.0.1:54321');await rpc(a,'site_publish',{p_site_id:site,p_expected_revision:owned.draft.revision});publication=await rpc(a,'site_current_publication',{p_site_id:site});history=await rpc(a,'site_history',{p_site_id:site,p_limit:50});api++;}
@@ -87,8 +94,8 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     if(!hosted){assert.equal((await request(ca,'/app/api/media/'+hero.id,'delete')).status(),409);const publicMedia=await cn.request.get(origin+'/api/media/current/'+site+'/'+hero.id);assert.equal(publicMedia.status(),200);assert.equal((await cn.request.get(origin+'/api/media/current/'+site+'/'+webp.id)).status(),404);api++;}
     assert.deepEqual(await rpc(a,'site_history',{p_site_id:site,p_limit:50}),history);assert.deepEqual(await rpc(a,'site_current_publication',{p_site_id:site}),publication);api++;
     // Stale genuine editor vs another editor and vs dashboard appearance.
-    const second=await ca.newPage();await second.goto(origin+'/app/edytuj');await pa.getByRole('button',{name:'1. Działalność',exact:true}).click();await pa.getByLabel('Nazwa działalności',{exact:true}).fill('MS-05-01 nowszy zapis');await pa.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(pa.getByText('Zapisano wersję roboczą. Nie opublikowano strony.',{exact:true})).toBeVisible();await second.getByLabel('Nazwa działalności',{exact:true}).fill('MS-05-01 stary zapis');await second.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(second.getByRole('alert')).toContainText('nowsza wersja');await expect(second.getByLabel('Nazwa działalności',{exact:true})).toHaveValue('MS-05-01 stary zapis');ui++;
-    await second.close();const dashboard=await ca.newPage();await dashboard.goto(origin+'/app');await dashboard.getByLabel('Szablon',{exact:true}).selectOption('power');await dashboard.getByLabel('Limonka',{exact:true}).check();await dashboard.getByRole('button',{name:'Zapisz wygląd',exact:true}).click();await expect(dashboard.getByText('Zapisano wygląd wersji roboczej. Publikacja nie została zmieniona.',{exact:true})).toBeVisible();await pa.getByLabel('Krótki opis',{exact:true}).fill('Zachowany tekst po konflikcie');await pa.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(pa.getByRole('alert')).toContainText('nowsza wersja');await expect(pa.getByLabel('Krótki opis',{exact:true})).toHaveValue('Zachowany tekst po konflikcie');ui++;await dashboard.close();
+    const second=await ca.newPage();await second.goto(origin+'/app/edytuj');await pa.getByRole('button',{name:'1. Działalność',exact:true}).click();await pa.getByLabel('Nazwa działalności',{exact:true}).fill('MS-05-01 nowszy zapis');await pa.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(pa.getByText('Zapisano wersję roboczą. Nie opublikowano strony.',{exact:true})).toBeVisible();await second.getByLabel('Nazwa działalności',{exact:true}).fill('MS-05-01 stary zapis');await second.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(second.locator('#builder-form').getByRole('alert')).toContainText('nowsza wersja');await expect(second.getByLabel('Nazwa działalności',{exact:true})).toHaveValue('MS-05-01 stary zapis');ui++;
+    await second.close();const dashboard=await ca.newPage();await dashboard.goto(origin+'/app');await dashboard.getByLabel('Szablon',{exact:true}).selectOption('power');await dashboard.getByLabel('Limonka',{exact:true}).check();await dashboard.getByRole('button',{name:'Zapisz wygląd',exact:true}).click();await expect(dashboard.getByText('Zapisano wygląd wersji roboczej. Publikacja nie została zmieniona.',{exact:true})).toBeVisible();await pa.getByLabel('Krótki opis',{exact:true}).fill('Zachowany tekst po konflikcie');await pa.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();await expect(pa.locator('#builder-form').getByRole('alert')).toContainText('nowsza wersja');await expect(pa.getByLabel('Krótki opis',{exact:true})).toHaveValue('Zachowany tekst po konflikcie');ui++;await dashboard.close();
     await pa.reload();
     for(const width of [360,768,1440]){await pa.setViewportSize({width,height:1000});for(let i=0;i<5;i++){await pa.getByRole('button',{name:`${i+1}. ${['Działalność','Oferta','Materiały','Kontakt','Wygląd i podgląd'][i]}`,exact:true}).click();assert.equal(await pa.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`Builder overflow ${width}/${i}`);const axe=await new AxeBuilder({page:pa}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();assert.equal(axe.violations.length,0,`Builder axe ${width}/${i}`);ui++;}}
     const beforeGet=await rpc(a,'site_get');await pb.goto(origin+'/app/edytuj?owner='+beforeGet.site.owner_id);await expect(pb.getByLabel('Nazwa działalności',{exact:true})).not.toHaveValue(beforeGet.draft.payload.business.name);assert.deepEqual(await rpc(a,'site_get'),beforeGet);api++;
@@ -110,6 +117,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
       const stop=new AbortController(),partial=new ReadableStream({start(c){c.enqueue(Buffer.from('{"revision":'+current.draft.revision+',"fields":'));}}),saveRequest=fetch(origin+'/app/api/builder',{method:'PUT',headers:{origin,cookie,'content-type':'application/json'},body:partial,duplex:'half',signal:stop.signal}).catch(()=>null);await delay(300);stop.abort();await saveRequest;assert.deepEqual(await rpc(a,'site_get'),current);api++;
       const race=await Promise.all([a.rpc('builder_save',{p_expected_revision:current.draft.revision,p_payload:current.draft.payload}),a.rpc('builder_save',{p_expected_revision:current.draft.revision,p_payload:current.draft.payload})]);assert.equal(race.filter(r=>!r.error).length,1);assert.equal(race.filter(r=>r.error?.code==='40001').length,1);api++;
     }
+    if(originalB){assert.deepEqual(await rpc(b,'site_get'),originalB);assert.deepEqual(await rpc(b,'site_history',{p_site_id:originalB.site.id,p_limit:50}),historyB);assert.deepEqual(await rpc(b,'site_current_publication',{p_site_id:originalB.site.id}),publicationB);api++;}
     onApiComplete(api);stage='done';console.log(`Builder: ${api} API groups and ${ui} private UI checks passed (${hosted?'hosted':'isolated'})`);return {api,ui};
   }catch(e){if(hosted){const safe=new Error('Builder hosted test failed; details withheld');safe.safeStage=stage;safe.apiCount=api;safe.uiCount=ui;throw safe;}throw e;}
   finally{

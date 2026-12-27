@@ -51,7 +51,7 @@ try {
   else {stage='appearance-api';apiCount=await runPowerApi(clients[0],clients[1],client(),{variant});if(browserTest) {stage='private-hosted-ui';hostedUi=await runEliteHostedBrowser(clients[0],clients[1],{url,key});}}
   report={contract,status:'passed',environment:browserTest?'hosted PREVIEW API and protected private Worker UI':'hosted PREVIEW Supabase, ordinary A/B/anon API; no hosted browser claim',startedAt,finishedAt:new Date().toISOString(),count:apiCount,...(hostedUi?{hostedUi}:{})};
 } catch (error) {
-  report={contract,status:'failed',stage:stage+(error?.safeStage?':'+error.safeStage:''),environment:'hosted PREVIEW',startedAt,finishedAt:new Date().toISOString(),...(apiCount?{api:{status:'passed',count:apiCount}}:{}),...(authDiagnostic?{authDiagnostic}:{}),message:`${label} hosted test failed; no credentials, response or assertion diff logged.`};process.exitCode=1;
+  report={contract,status:'failed',stage:stage+(error?.safeStage?':'+error.safeStage:''),environment:'hosted PREVIEW',startedAt,finishedAt:new Date().toISOString(),...(apiCount?{api:{status:'passed',count:apiCount}}:{}),...(builder&&Number.isInteger(error?.apiCount)?{api:{status:'partial',count:error.apiCount},hostedUi:{status:'partial',count:error.uiCount}}:{}),...(authDiagnostic?{authDiagnostic}:{}),message:`${label} hosted test failed; no credentials, response or assertion diff logged.`};process.exitCode=1;
 } finally {
   for(const sdk of clients) await sdk.auth.signOut({scope:'local'});
   const path=`.cloudflare/${label.toLowerCase()}-preview-result.json`;
