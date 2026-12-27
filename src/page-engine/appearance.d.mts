@@ -3,7 +3,10 @@ export const powerPalettes: Record<'lime' | 'blue' | 'violet' | 'coral' | 'graph
 export type PowerPalette = keyof typeof powerPalettes;
 export const balancePalettes: Record<'sage' | 'teal' | 'lavender' | 'terracotta' | 'navy', Palette>;
 export type BalancePalette = keyof typeof balancePalettes;
-export const availableTemplates: { id: 'power' | 'balance'; name: string; palettes: string[]; defaultPalette: string }[];
+export const elitePalettes: Record<'gold' | 'sky' | 'burgundy' | 'emerald' | 'ivory', Palette>;
+export type ElitePalette = keyof typeof elitePalettes;
+export function isElitePalette(value: unknown): value is ElitePalette;
+export const availableTemplates: { id: 'power' | 'balance' | 'elite'; name: string; palettes: string[]; defaultPalette: string }[];
 export function isBalancePalette(value: unknown): value is BalancePalette;
 export function isAppearance(variant: unknown, color: unknown): boolean;
 export function isPowerPalette(value: unknown): value is PowerPalette;

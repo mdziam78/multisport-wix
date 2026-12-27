@@ -68,3 +68,11 @@ for (const color of ['lime','blue','violet','coral','graphite','energy','unknown
 add('appearance partial BALANCE',p=>p.appearance={variant:'balance'},true,false);
 add('appearance partial BALANCE palette',p=>p.appearance={color:'sage'},true,false);
 add('BALANCE arbitrary CSS',p=>p.appearance={variant:'balance',color:'sage',css:'display:none'});
+for (const color of ['gold','sky','burgundy','emerald','ivory']) {
+  add('ELITE '+color,p=>p.appearance={variant:'elite',color},true,true);
+  for (const variant of ['power','balance','reference']) add(variant+' rejects ELITE '+color,p=>p.appearance={variant,color});
+}
+for (const color of ['lime','blue','violet','coral','graphite','sage','teal','lavender','terracotta','navy','energy','unknown','#fff','Złoto','__proto__']) add('invalid ELITE '+color,p=>p.appearance={variant:'elite',color});
+add('appearance partial ELITE',p=>p.appearance={variant:'elite'},true,false);
+add('appearance partial ELITE palette',p=>p.appearance={color:'gold'},true,false);
+add('ELITE arbitrary CSS',p=>p.appearance={variant:'elite',color:'gold',css:'display:none'});
