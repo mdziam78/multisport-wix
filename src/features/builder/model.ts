@@ -31,7 +31,7 @@ export function mergeFields(original:SiteDocument,value:unknown):SiteDocument {
   p.services=services;
   const contact:Record<string,Json>={};for(const k of ['email','phone','website','area'] as const)if(f[k].trim())contact[k]=f[k].trim();p.contact=contact;
   for(const kind of ['hero','logo'] as const){const asset=f[`${kind}Asset`],alt=f[`${kind}Alt`].trim();if(asset||alt)p[kind]={...(asset?{asset}:{}),...(alt?{alt}:{})};else delete p[kind];}
-  if(!f.logoAsset)delete p.logo;
+  if(f.logoAsset)p.logo={asset:f.logoAsset,alt:f.logoAlt.trim()};else delete p.logo;
   for(const kind of ['hero','logo'] as const)if(f[`${kind}Asset`]==='demo-gym-v1'&&obj(original[kind]).asset!=='demo-gym-v1')throw new Error('Wgraj własne zdjęcie. Zdjęcie demonstracyjne nie zastępuje Twojego materiału.');
   if(f.variant||f.color)p.appearance={...(f.variant?{variant:f.variant}:{}),...(f.color?{color:f.color}:{})};else delete p.appearance;
   if(Array.isArray(original.pricing))p.pricing=original.pricing.map(price=>{const row=obj(price);const old=row.serviceIndex;if(typeof old!=='number')return price;const index=f.services.findIndex(s=>s.source===old);if(index<0)throw new Error('Nie możesz usunąć usługi powiązanej z cennikiem.');return {...row,serviceIndex:index};});
