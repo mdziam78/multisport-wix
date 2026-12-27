@@ -19,6 +19,6 @@ export async function boundedBody(request: Request, limit: number) {
   const bytes=new Uint8Array(size); let offset=0; for(const c of chunks) { bytes.set(c,offset); offset+=c.length; } return bytes;
 }
 export function failure(error: unknown) {
-  const status=error instanceof BuilderError ? error.status : error instanceof SiteError ? error.kind==='conflict'?409:error.kind==='unauthorized'?401:error.kind==='invalid'?422:503:503;
+  const status=error instanceof BuilderError ? error.status : error instanceof SiteError ? error.kind==='conflict'?409:error.kind==='unauthorized'?401:error.kind==='not_found'?404:error.kind==='invalid'?422:503:503;
   return Response.json({message:error instanceof BuilderError || error instanceof SiteError ? error.message : 'Operacja niedostępna. Dane pozostają w formularzu; spróbuj ponownie.'},{status,headers:privateHeaders});
 }
