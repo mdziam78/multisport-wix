@@ -2,8 +2,9 @@ import 'server-only';
 import { getIdentity } from '@/features/auth/identity';
 import { actionOrigin } from '@/features/auth/origin';
 import { SiteError } from '@/features/sites/validation';
+import { BuilderError } from './errors';
+export { BuilderError } from './errors';
 export const privateHeaders = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow' };
-export class BuilderError extends Error { constructor(public status: number, message: string) { super(message); } }
 export async function authorize(write = false) {
   if (!(await getIdentity(!write))) throw new BuilderError(401, 'Zaloguj się na potwierdzone konto.');
   if (write) { try { await actionOrigin(); } catch { throw new BuilderError(403, 'Niedozwolone źródło żądania.'); } }

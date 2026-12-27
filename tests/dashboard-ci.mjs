@@ -44,7 +44,8 @@ const digest=createHash('sha256').update(capability).digest('hex');
 execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:`insert into site_data.media_capability(token_hash) values('${digest}');`,stdio:['pipe','ignore','pipe']});
 const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,MEDIA_CAPABILITY:capability};delete env.APP_ENV;
 execFileSync('npm',['run','build'],{stdio:'inherit',env});
-const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port','3000'],{stdio:'ignore',env,detached:true});
+const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port','3000'],{stdio:['ignore','ignore','pipe'],env,detached:true});
+server.stderr.on('data',chunk=>{for(const line of String(chunk).split('\n'))if(/^MS-05-01 media RPC code [A-Z0-9]{5}$/.test(line))console.log(line);});
 try {
   let ready=false;
   for(let i=0;i<60;i++) {try {if((await fetch(origin+'/logowanie')).ok){ready=true;break;}}catch{} await delay(1000);}

@@ -1,5 +1,5 @@
 import { PhotonImage } from '@cf-wasm/photon';
-import { BuilderError } from '@/features/builder/http';
+import { BuilderError } from '../builder/errors';
 const invalid=()=>new BuilderError(422,'Wybierz poprawny JPEG, PNG lub WebP: do 5 MiB i 20 megapikseli.');
 // Read bounded header dimensions before allocating decoded pixels. The decoder
 // then verifies the complete raster; re-encoding discards EXIF/GPS and other metadata.
