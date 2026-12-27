@@ -35,6 +35,8 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     const request=(c,path,method='get',data,headers={})=>c.request[method](origin+path,{...(data!==undefined?{data}:{}),headers:{...(method==='get'?{}:{origin}),...headers}});
     await pa.goto(origin+'/app/edytuj');await pa.reload();assert.equal(await rpc(a,'site_get'),null);ui++;
     await expect(pa.getByRole('heading',{name:'Dodaj stronę',exact:true})).toBeVisible();
+    await expect(pa.getByRole('button',{name:'Dalej',exact:true})).toBeEnabled();await pa.getByRole('button',{name:'Dalej',exact:true}).focus();await pa.keyboard.press('Enter');await expect(pa.getByRole('heading',{name:'2. Oferta'})).toBeFocused();
+    await pa.getByRole('button',{name:'Wstecz',exact:true}).focus();await pa.keyboard.press('Enter');await expect(pa.getByRole('heading',{name:'1. Działalność'})).toBeFocused();assert.equal(await rpc(a,'site_get'),null);ui++;
     for(const path of ['/app/api/media','/app/api/builder']){const denied=await request(cn,path,path.endsWith('builder')?'put':'get',path.endsWith('builder')?{}:undefined);assert.equal(denied.status(),401);}api++;
     const foreign=await request(ca,'/app/api/media','post',images.png,{'content-type':'image/png',origin:'https://untrusted.invalid'});assert.equal(foreign.status(),403);assert.equal((await request(ca,'/app/api/media')).ok(),true);api++;
     const spoof=await a.rpc('media_mutate',{p_op:'reserve'});assert.equal(spoof.error?.code,'42501');api++;
@@ -55,6 +57,9 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     stage='hosted-api';
     const invalid=await request(ca,'/app/api/builder','put',{revision:owned.draft.revision,fields:{owner_id:originalB?.site.owner_id??crypto.randomUUID()}});assert.equal(invalid.status(),422);
     const staleZero=await a.rpc('builder_save',{p_expected_revision:0,p_payload:{}});assert.equal(staleZero.error?.code,'40001');assert.equal((await rpc(a,'site_get')).site.id,site);api++;
+    const departure=await ca.newPage();let warned=false;departure.on('dialog',d=>{warned=true;void d.dismiss();});await departure.goto(origin+'/app/edytuj');
+    await departure.getByLabel('Nazwa działalności',{exact:true}).fill('MS-05-01 niezapisana nazwa');await expect(departure.getByText('Niezapisane zmiany',{exact:true})).toBeVisible();await departure.getByRole('link',{name:'Wróć do Mojej strony',exact:true}).click();
+    assert.ok(warned,'Leaving a dirty editor must warn');await expect(departure).toHaveURL(origin+'/app/edytuj');await expect(departure.getByLabel('Nazwa działalności',{exact:true})).toHaveValue('MS-05-01 niezapisana nazwa');assert.deepEqual(await rpc(a,'site_get'),owned);await departure.close();ui++;
     const upload=async(c,bytes,mime)=>{const r=await request(c,'/app/api/media','post',Buffer.from(bytes),{'content-type':mime});assert.equal(r.status(),201,'Real upload failed');const item=await r.json();created.push({context:c,id:item.id});return item;};
     const logo=await upload(ca,images.png,'image/png'),webp=await upload(ca,images.webp,'image/webp');api+=3;
     const read=await request(ca,'/app/api/media/'+hero.id);assert.equal(read.status(),200);assert.equal(read.headers()['content-type'],'image/jpeg');assert.ok(read.headers()['cache-control'].includes('no-store'));assert.equal(read.headers()['x-content-type-options'],'nosniff');const clean=await read.body();assert.ok(images.jpeg.includes(Buffer.from('GPS'))&&!clean.includes(Buffer.from('Exif'))&&!clean.includes(Buffer.from('GPS')));api++;
@@ -93,6 +98,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     await pa.getByRole('button',{name:'Usuń usługę 2',exact:true}).click();await saveUI(pa);await expect(pa.locator('#builder-form').getByRole('alert')).toContainText('powiązanej z cennikiem');assert.deepEqual(await rpc(a,'site_get'),owned);await pa.reload();ui++;
     cleanupOriginal=owned.draft.payload;
     history=await rpc(a,'site_history',{p_site_id:site,p_limit:50});publication=await rpc(a,'site_current_publication',{p_site_id:site});
+    assert.deepEqual(history,[],'Draft saves must not create snapshots');assert.equal(publication,null,'Draft saves must not activate a publication');api++;
     if(!hosted){assert.ok(url==='http://127.0.0.1:54321');await rpc(a,'site_publish',{p_site_id:site,p_expected_revision:owned.draft.revision});publication=await rpc(a,'site_current_publication',{p_site_id:site});history=await rpc(a,'site_history',{p_site_id:site,p_limit:50});api++;}
     assert.equal((await request(ca,'/app/api/media/'+hero.id,'delete')).status(),409);api++;
     await pa.getByRole('button',{name:'3. Materiały',exact:true}).click();await pa.getByLabel('Wybierz zapisany plik',{exact:true}).nth(1).selectOption('');await saveUI(pa);await expect(pa.getByText('Zapisano wersję roboczą. Nie opublikowano strony.',{exact:true})).toBeVisible();assert.equal((await rpc(a,'site_get')).draft.payload.logo,undefined);ui++;
@@ -126,6 +132,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
       const race=await Promise.all([a.rpc('builder_save',{p_expected_revision:current.draft.revision,p_payload:current.draft.payload}),a.rpc('builder_save',{p_expected_revision:current.draft.revision,p_payload:current.draft.payload})]);assert.equal(race.filter(r=>!r.error).length,1);assert.equal(race.filter(r=>r.error?.code==='40001').length,1);api++;
     }
     if(originalB){assert.deepEqual(await rpc(b,'site_get'),originalB);assert.deepEqual(await rpc(b,'site_history',{p_site_id:originalB.site.id,p_limit:50}),historyB);assert.deepEqual(await rpc(b,'site_current_publication',{p_site_id:originalB.site.id}),publicationB);api++;}
+    assert.deepEqual(await rpc(a,'site_history',{p_site_id:site,p_limit:50}),history);assert.deepEqual(await rpc(a,'site_current_publication',{p_site_id:site}),publication);api++;
     onApiComplete(api);stage='done';console.log(`Builder: ${api} API groups and ${ui} private UI checks passed (${hosted?'hosted':'isolated'})`);return {api,ui};
   }catch(e){if(hosted){const safe=new Error('Builder hosted test failed; details withheld');safe.safeStage=stage;safe.apiCount=api;safe.uiCount=ui;throw safe;}throw e;}
   finally{

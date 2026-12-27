@@ -1,13 +1,15 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- Private images use authenticated same-origin responses, never a shared image optimizer cache. */
-import { useEffect,useRef,useState } from 'react';
+import { useEffect,useRef,useState,useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { availableTemplates,powerPalettes,balancePalettes,elitePalettes } from '@/page-engine/appearance.mjs';
 import { steps,type BuilderFields } from './model';
 type Media={id:string;state:string;width:number|null;height:number|null};
 const palettes:Record<string,Record<string,{name:string}>>={power:powerPalettes,balance:balancePalettes,elite:elitePalettes};
+const subscribeReady=()=>()=>undefined;
 const inputClass='mt-2 block w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 export function Builder({initial,initialRevision,initialMedia,initialStep=0}:{initial:BuilderFields;initialRevision:number;initialMedia:Media[];initialStep?:number}){
+  const ready=useSyncExternalStore(subscribeReady,()=>true,()=>false);
   const [fields,setFields]=useState(initial),[revision,setRevision]=useState(initialRevision),[step,setStep]=useState(initialStep),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[uploading,setUploading]=useState(false),[media,setMedia]=useState(initialMedia),[message,setMessage]=useState(''),[error,setError]=useState(false),[missing,setMissing]=useState<{step:number;label:string}[]|null>(null);
   const heading=useRef<HTMLHeadingElement>(null),status=useRef<HTMLParagraphElement>(null),first=useRef(true);
   useEffect(()=>{if(first.current){first.current=false;return;}heading.current?.focus();},[step]);
@@ -36,11 +38,12 @@ export function Builder({initial,initialRevision,initialMedia,initialStep=0}:{in
   }
   async function remove(id:string){setUploading(true);try{const r=await fetch('/app/api/media/'+id,{method:'DELETE'});const v=await r.json();if(!r.ok)throw new Error(v.message);await refreshMedia();setMessage('Usunięto nieużywany plik.');setError(false);}catch(e){setMessage(e instanceof Error?e.message:'Nie usunięto pliku.');setError(true);}finally{setUploading(false);}}
   function moveService(index:number,direction:number){const services=[...fields.services];[services[index],services[index+direction]]=[services[index+direction],services[index]];change('services',services);}
-  const busy=saving||uploading;
+  const busy=saving||uploading||!ready;
   return <section className="mx-auto w-full max-w-4xl min-w-0 space-y-6">
     <header><h1 className="text-3xl font-bold">{initialRevision?'Edytuj stronę':'Dodaj stronę'}</h1><p className="mt-2 text-muted-foreground">Uzupełnij dane w swoim tempie. Zapisujesz prywatny draft; zapis nie publikuje strony.</p></header>
     <nav aria-label="Kroki kreatora" className="flex flex-wrap gap-2">{steps.map((label,i)=><Button key={label} type="button" size="sm" variant={step===i?'default':'outline'} aria-current={step===i?'step':undefined} disabled={busy} onClick={()=>setStep(i)}>{i+1}. {label}</Button>)}</nav>
-    <form id="builder-form" noValidate onSubmit={e=>{e.preventDefault();void save();}} className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6">
+    {!ready&&<p role="status">Uruchamianie kreatora…</p>}<noscript>Aby korzystać z kreatora, włącz JavaScript.</noscript>
+    <form id="builder-form" aria-busy={busy} noValidate onSubmit={e=>{e.preventDefault();void save();}} className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6">
       <h2 ref={heading} tabIndex={-1} className="mb-6 text-xl font-bold outline-none">{step+1}. {steps[step]}</h2>
       <fieldset disabled={busy} className="min-w-0 space-y-5"><legend className="sr-only">{steps[step]}</legend>
       {step===0&&<>{field('name','Nazwa działalności',100)}{field('summary','Krótki opis',500,true)}{field('about','O mnie / nas (opcjonalnie)',3000,true)}</>}
