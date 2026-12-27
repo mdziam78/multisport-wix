@@ -16,7 +16,7 @@
     "build:preview": "node scripts/prepare-preview.mjs && opennextjs-cloudflare build",
     "deploy:preview": "node scripts/deploy-preview.mjs",
     "verify:preview": "node scripts/verify-preview.mjs",
-    "cf:typegen": "wrangler types .cloudflare/worker-configuration.d.ts --include-runtime=false --include-main-module=false",
+    "cf:typegen": "node scripts/cloudflare-types.mjs",
     "test:ui": "playwright test",
     "test:sites:validation": "node --experimental-strip-types --test tests/sites-validation.test.mjs",
     "test:sites:local": "node tests/sites-ci.mjs",

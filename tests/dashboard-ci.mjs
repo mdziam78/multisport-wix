@@ -7,6 +7,8 @@ import {runPowerBrowser} from './power-browser.mjs';
 import {runPowerApi} from './power-api.mjs';
 import {runBalanceBrowser} from './balance-browser.mjs';
 import {runEliteBrowser} from './elite-browser.mjs';
+import {runBuilderBrowser} from './builder-browser.mjs';
+import {randomBytes,createHash} from 'node:crypto';
 
 // Dedicated clean CLI stack only. Never load .env.local or hosted passwords.
 const status=JSON.parse(execFileSync('npx',['--yes','supabase@3.1.0','status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
@@ -35,7 +37,12 @@ async function identity(label) {
   const exchanged=await sdk.auth.exchangeCodeForSession(code); assert.ok(!exchanged.error,'Dashboard PKCE exchange failed');
   assert.ok((await sdk.auth.getUser()).data.user?.email_confirmed_at); return sdk;
 }
-const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key};delete env.APP_ENV;
+const capability=randomBytes(32).toString('base64url');
+const digest=createHash('sha256').update(capability).digest('hex');
+// Test infrastructure setup only; tenant isolation is proved with ordinary
+// confirmed sessions below, never the setup connection.
+execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:`insert into site_data.media_capability(token_hash) values('${digest}');`,stdio:['pipe','ignore','pipe']});
+const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,MEDIA_CAPABILITY:capability};delete env.APP_ENV;
 execFileSync('npm',['run','build'],{stdio:'inherit',env});
 const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port','3000'],{stdio:'ignore',env,detached:true});
 try {
@@ -52,6 +59,9 @@ try {
     await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),{variant:'balance'});
     await runEliteBrowser(a,b,{origin,url,key});
     await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),{variant:'elite'});
+    const builderA=await identity('builder-a'),builderB=await identity('builder-b');
+    try {await runBuilderBrowser(builderA,builderB,{origin,url,key});}
+    finally {await builderA.auth.signOut({scope:'local'});await builderB.auth.signOut({scope:'local'});}
   }
   finally {await a.auth.signOut({scope:'local'});await b.auth.signOut({scope:'local'});}
 } finally {try {process.kill(-server.pid,'SIGTERM');}catch{server.kill();}}
