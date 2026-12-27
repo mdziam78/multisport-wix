@@ -45,7 +45,7 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     const response = await pa.goto(origin + '/app');
     assert.ok(response.headers()['cache-control'].includes('no-store'));
     await expect(pa.getByRole('heading', { name:'Nie masz jeszcze strony' })).toBeVisible();
-    await expect(pa.getByRole('button', { name:'Dodaj stronę', exact:true })).toBeDisabled();
+    await expect(pa.getByRole('link', { name:'Dodaj stronę', exact:true })).toHaveAttribute('href','/app/edytuj');
     assert.equal(await rpc(a,'site_get'),null); count++;
     await accessibility(pa,'Empty dashboard');
     const navigation = pa.getByRole('navigation', { name:'Pulpit klienta' });
@@ -102,7 +102,7 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     await pa.goto(origin + '/app/kontakty');
     await expect(pa.getByText('Statystyki odwiedzin',{exact:true})).toHaveCount(0);
     await pa.goto(origin + '/app');
-    await expect(pa.getByRole('button',{name:'Edytuj stronę',exact:true})).toBeDisabled();
+    await expect(pa.getByRole('link',{name:'Edytuj stronę',exact:true})).toHaveAttribute('href','/app/edytuj');
     await expect(pa.getByText('Statystyki nie są jeszcze podłączone. Pakiet klienta i pomiar odwiedzin nie są dostępne.',{exact:true})).toBeVisible();
     assert.deepEqual(await rpc(a,'site_get'),before); count++;
     // Real cookie loss, not a forged token. These are isolated accounts.

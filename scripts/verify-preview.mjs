@@ -64,11 +64,14 @@ async function verifyDeployment() {
       if (path === "/ustaw-haslo") assert.ok(!body.includes('name="password"'), "Formularz resetu bez zweryfikowanego przeplywu.");
     }
   }
-  for (const path of ["/app", "/app/kontakty", "/app/miniatura"]) {
+  for (const path of ["/app", "/app/kontakty", "/app/miniatura", "/app/edytuj", "/app/podglad?source=draft"]) {
     const app = await request(path);
     assert.ok([303, 307].includes(app.status), "Anonimowa trasa pulpitu nie zostala odrzucona.");
     assert.ok(new URL(app.headers.get("location"), origin).pathname === "/logowanie");
     assert.match(app.headers.get("cache-control") ?? "", /no-store/);
+  }
+  for(const path of ['/app/api/media','/app/api/media/00000000-0000-0000-0000-000000000000']){
+    const response=await request(path);assert.equal(response.status,401);assert.match(response.headers.get('cache-control')??'',/no-store/);
   }
   const badCallback = await request("/auth/confirm?code=invalid&next=https://example.invalid");
   assert.equal(badCallback.status, 303);
@@ -84,6 +87,8 @@ async function verifyDeployment() {
   });
   const projection = await publicClient.rpc("site_current_publication", { p_site_id: "00000000-0000-0000-0000-000000000000" });
   assert.ok(!projection.error && projection.data === null, "Publiczne RPC modelu stron niedostepne lub zwraca nieoczekiwane dane.");
+  const mediaDenied=await publicClient.rpc('media_list');assert.equal(mediaDenied.error?.code,'42501','Anonymous media registry access must be denied');
+  const builderDenied=await publicClient.rpc('builder_save',{p_expected_revision:0,p_payload:{}});assert.equal(builderDenied.error?.code,'42501','Anonymous builder creation must be denied');
 }
 
 // Cloudflare can briefly serve the previous version while a deployment propagates.

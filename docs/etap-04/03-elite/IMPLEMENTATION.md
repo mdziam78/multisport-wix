@@ -1,6 +1,8 @@
 # MS-04-03 — realizacja ELITE v1.0
 
-Data realizacji: 24.12.2026; raport uzupełniony 27.12.2026. Wykonawca: Codex. Status: do odbioru, bez formalnego odbioru właściciela.
+Data realizacji: 24.12.2026; raport uzupełniony 27.12.2026. Wykonawca: Codex. Status aktualny: ODEBRANE przez właściciela — [decyzja i granice odbioru](ACCEPTANCE.md).
+
+Właściciel wyraźnie oświadczył: „Odbieram ELITE, sprawdziłem i działa zgodnie z oczekiwaniami”. Poniższe opisy przekazania „do odbioru” i rozróżnienia wcześniejszego testu ręcznego pozostają historycznym zapisem weryfikacji. Formalny odbiór zapisano osobno; nie zmienia on wyników ani ograniczeń testów. Automat prywatnego hostowanego UI nadal NIE ma PASS. PR #40 scalono jako `a0442c2`; zapis odbioru nie zmienia wdrożonego kodu.
 [Kontrakt](CONTRACT.md) zatwierdzony przez właściciela w rozmowie. [Karta Trello](https://trello.com/c/DHs11K54).
 Gałąź `ms-04-03-elite` od aktualnego `origin/main` `add00861a7acba14474ecfee7c29f4bce51c1ecc`.
 Brakujące dokumenty: odbiór BALANCE `63e7b88` włączony jako `69dc9ad`, kontrakt ELITE `747dbc1` jako `57d4648`. Nie powielano istniejącego kodu POWER/BALANCE. Zakres ich odbiorów i ograniczenia dowodów pozostają zgodne z ACCEPTANCE.md.

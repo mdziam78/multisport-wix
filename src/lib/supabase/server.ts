@@ -4,7 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
 
-export async function createClient<Database = unknown>({ readOnly = false, useSession = false }: { readOnly?: boolean; useSession?: boolean } = {}) {
+export async function createClient<Database = unknown>({ readOnly = false, useSession = false, mediaCapability }: { readOnly?: boolean; useSession?: boolean; mediaCapability?: string } = {}) {
   const { url, publishableKey } = getSupabaseConfig();
   const cookieStore = await cookies();
 
@@ -12,6 +12,7 @@ export async function createClient<Database = unknown>({ readOnly = false, useSe
   return createServerClient<Database>(url, publishableKey, {
     cookieOptions: { secure: process.env.APP_ENV === "preview", sameSite: "lax", httpOnly: true },
     global: {
+      ...(mediaCapability ? { headers: { 'x-media-capability': mediaCapability } } : {}),
       fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
     },
     cookies: {

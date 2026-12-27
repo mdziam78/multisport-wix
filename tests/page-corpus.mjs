@@ -76,3 +76,4 @@ for (const color of ['lime','blue','violet','coral','graphite','sage','teal','la
 add('appearance partial ELITE',p=>p.appearance={variant:'elite'},true,false);
 add('appearance partial ELITE palette',p=>p.appearance={color:'gold'},true,false);
 add('ELITE arbitrary CSS',p=>p.appearance={variant:'elite',color:'gold',css:'display:none'});
+for(const asset of ['media:../private','media:00000000-0000-4000-8000-00000000000g','media:123','media:https://attacker.test/a','media:00000000-0000-4000-8000-000000000001/other','data:image/png;base64,AAAA']) add('invalid owner media '+asset,p=>p.hero.asset=asset);

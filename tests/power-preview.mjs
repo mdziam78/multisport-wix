@@ -4,13 +4,15 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createInterface,emitKeypressEvents} from 'node:readline';
 import {runPowerApi} from './power-api.mjs';
 import {runEliteHostedBrowser} from './elite-hosted-browser.mjs';
+import {runBuilderBrowser} from './builder-browser.mjs';
 nextEnv.loadEnvConfig(process.cwd());
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const nativeInput=process.argv.includes('--credentials-stdin');
-const balance=process.argv.includes('--balance'), elite=process.argv.includes('--elite');
-if(balance&&elite) throw new Error('Choose exactly one template suite');
-const variant=elite?'elite':balance?'balance':'power', contract=elite?'MS-04-03':balance?'MS-04-02':'MS-04-01', label=variant.toUpperCase();
-const browserTest=elite&&process.argv.includes('--browser');
+const balance=process.argv.includes('--balance'), elite=process.argv.includes('--elite'),builder=process.argv.includes('--builder');
+if([balance,elite,builder].filter(Boolean).length>1) throw new Error('Choose exactly one suite');
+const variant=elite?'elite':balance?'balance':'power', contract=builder?'MS-05-01':elite?'MS-04-03':balance?'MS-04-02':'MS-04-01', label=builder?'BUILDER':variant.toUpperCase();
+const browserTest=builder||elite&&process.argv.includes('--browser');
+if(builder)process.title='MS-05-01 BUILDER PREVIEW A-B TEST';
 if(elite)process.title='MS-04-03 ELITE PREVIEW A-B TEST';
 if(url!=='https://mqghzirkukunddwlktig.supabase.co'||!key?.startsWith('sb_publishable_')||(!nativeInput&&!process.stdin.isTTY)) throw new Error('Use an interactive Node terminal or the native test dialog for the dedicated PREVIEW project. Never send passwords to chat.');
 async function line(question) {
@@ -45,11 +47,11 @@ try {
     else if(!result.data.user?.email_confirmed_at||result.data.user.is_anonymous)authDiagnostic={code:'confirmed_non_anonymous_identity_required'};
     if(result.error||!result.data.user?.email_confirmed_at||result.data.user.is_anonymous) throw new Error('Normal Auth login failed');clients.push(sdk);
   }
-  stage='appearance-api';apiCount=await runPowerApi(clients[0],clients[1],client(),{variant});
-  if(browserTest) {stage='private-hosted-ui';hostedUi=await runEliteHostedBrowser(clients[0],clients[1],{url,key});}
+  if(builder){stage='builder-hosted';const result=await runBuilderBrowser(clients[0],clients[1],{origin:'https://multisport-wix-preview.mdziam.workers.dev',url,key,hosted:true});apiCount=result.api;hostedUi={status:'passed',count:result.ui};}
+  else {stage='appearance-api';apiCount=await runPowerApi(clients[0],clients[1],client(),{variant});if(browserTest) {stage='private-hosted-ui';hostedUi=await runEliteHostedBrowser(clients[0],clients[1],{url,key});}}
   report={contract,status:'passed',environment:browserTest?'hosted PREVIEW API and protected private Worker UI':'hosted PREVIEW Supabase, ordinary A/B/anon API; no hosted browser claim',startedAt,finishedAt:new Date().toISOString(),count:apiCount,...(hostedUi?{hostedUi}:{})};
 } catch (error) {
-  report={contract,status:'failed',stage:stage+(error?.safeStage?':'+error.safeStage:''),environment:'hosted PREVIEW',startedAt,finishedAt:new Date().toISOString(),...(apiCount?{api:{status:'passed',count:apiCount}}:{}),...(authDiagnostic?{authDiagnostic}:{}),message:`${label} hosted test failed; no credentials, response or assertion diff logged.`};process.exitCode=1;
+  report={contract,status:'failed',stage:stage+(error?.safeStage?':'+error.safeStage:''),environment:'hosted PREVIEW',startedAt,finishedAt:new Date().toISOString(),...(apiCount?{api:{status:'passed',count:apiCount}}:{}),...(builder&&Number.isInteger(error?.apiCount)?{api:{status:'partial',count:error.apiCount},hostedUi:{status:'partial',count:error.uiCount}}:{}),...(authDiagnostic?{authDiagnostic}:{}),message:`${label} hosted test failed; no credentials, response or assertion diff logged.`};process.exitCode=1;
 } finally {
   for(const sdk of clients) await sdk.auth.signOut({scope:'local'});
   const path=`.cloudflare/${label.toLowerCase()}-preview-result.json`;
