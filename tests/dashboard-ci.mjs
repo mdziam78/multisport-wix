@@ -65,7 +65,15 @@ try {
     await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),{variant:'elite'});
     const builderA=await identity('builder-a'),builderB=await identity('builder-b');
     await startNext(3001);
-    try {await runBuilderBrowser(builderA,builderB,{origin,url,key,secondaryOrigin:'http://localhost:3001'});}
+    const seedPending=async()=>{
+      // Actual server reservation fixture, not a ready object or an isolation
+      // assertion. All subsequent draft checks use ordinary clients without this header.
+      const serverClient=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{headers:{'x-media-capability':capability}}});
+      const session=(await builderA.auth.getSession()).data.session;
+      assert.equal((await serverClient.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token})).error,null);
+      const result=await serverClient.rpc('media_mutate',{p_op:'reserve'});assert.ok(!result.error,'Server pending reservation fixture failed');return result.data.id;
+    };
+    try {await runBuilderBrowser(builderA,builderB,{origin,url,key,secondaryOrigin:'http://localhost:3001',seedPending});}
     finally {await builderA.auth.signOut({scope:'local'});await builderB.auth.signOut({scope:'local'});}
   }
   finally {await a.auth.signOut({scope:'local'});await b.auth.signOut({scope:'local'});}

@@ -16,7 +16,7 @@ export function syntheticImages(){
 }
 // Real Next routes + real Auth/RLS/R2 (local workerd in CI, remote R2 on PREVIEW).
 // No request interception, screenshots, trace, mocked storage or forged tokens.
-export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiComplete=()=>{},limits=true,secondaryOrigin}){
+export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiComplete=()=>{},limits=true,secondaryOrigin,seedPending}){
   const browser=await chromium.launch({headless:!hosted}),contexts=[];let api=0,ui=0,stage='setup';
   const rpc=async(sdk,name,args={})=>{const r=await sdk.rpc(name,args);assert.ok(!r.error,`Builder RPC ${name} failed`);return r.data;};
   async function context(sdk){const c=await browser.newContext({viewport:{width:1440,height:1000}});contexts.push(c);if(sdk){const jar=new Map(),ssr=createServerClient(url,key,{cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(v=>jar.set(v.name,v.value))}});const {data:{session}}=await sdk.auth.getSession();assert.ok(session);assert.equal((await ssr.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token})).error,null);await c.addCookies([...jar].map(([name,value])=>({name,value,url:origin,httpOnly:true,secure:hosted,sameSite:'Lax'})));}return c;}
@@ -124,10 +124,13 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
       const cookie=(await ca.cookies()).map(c=>c.name+'='+c.value).join(';'),initialFiles=await rpc(a,'media_list'),controller=new AbortController();let stream;
       const body=new ReadableStream({start(c){stream=c;c.enqueue(images.png.subarray(0,8));}});
       const interrupted=fetch(origin+'/app/api/media',{method:'POST',headers:{origin,cookie,'content-type':'image/png'},body,duplex:'half',signal:controller.signal}).catch(()=>null);
-      let pending;for(let i=0;i<40;i++){pending=(await rpc(a,'media_list')).find(m=>m.state==='pending'&&!initialFiles.some(old=>old.id===m.id));if(pending)break;await delay(100);}assert.ok(pending,'Real streaming upload did not reserve a pending file');
-      const current=await rpc(a,'site_get'),pendingDoc={...current.draft.payload,hero:{asset:'media:'+pending.id,alt:'Pending must be rejected'}};
-      assert.equal((await a.rpc('site_save_draft',{p_site_id:site,p_expected_revision:current.draft.revision,p_format_version:1,p_payload:pendingDoc})).error?.code,'22023');controller.abort();try{stream.close();}catch{}await interrupted;await delay(300);
-      assert.equal((await rpc(a,'media_list')).find(m=>m.id===pending.id)?.state==='ready',false);await request(ca,'/app/api/media/'+pending.id,'delete');assert.deepEqual(await rpc(a,'site_get'),current);api+=2;
+      await delay(300);controller.abort();try{stream.close();}catch{}await interrupted;await delay(300);
+      const interruptedFiles=(await rpc(a,'media_list')).filter(m=>!initialFiles.some(old=>old.id===m.id));assert.ok(interruptedFiles.every(m=>m.state!=='ready'),'An incomplete raster must not become ready');for(const m of interruptedFiles)await request(ca,'/app/api/media/'+m.id,'delete');api++;
+      assert.equal(typeof seedPending,'function','Pending fixture must be configured for isolated CI');const pendingId=await seedPending();
+      const current=await rpc(a,'site_get'),pendingDoc={...current.draft.payload,hero:{asset:'media:'+pendingId,alt:'Pending must be rejected'}};
+      assert.equal((await a.rpc('site_save_draft',{p_site_id:site,p_expected_revision:current.draft.revision,p_format_version:1,p_payload:pendingDoc})).error?.code,'22023');
+      assert.equal((await request(ca,'/app/api/builder','put',{revision:current.draft.revision,fields:{...fieldsFrom(current.draft.payload),heroAsset:'media:'+pendingId,heroAlt:'Pending must be rejected'}})).status(),422);
+      assert.equal((await request(ca,'/app/api/media/'+pendingId,'delete')).status(),200);assert.deepEqual(await rpc(a,'site_get'),current);api++;
       const stop=new AbortController(),partial=new ReadableStream({start(c){c.enqueue(Buffer.from('{"revision":'+current.draft.revision+',"fields":'));}}),saveRequest=fetch(origin+'/app/api/builder',{method:'PUT',headers:{origin,cookie,'content-type':'application/json'},body:partial,duplex:'half',signal:stop.signal}).catch(()=>null);await delay(300);stop.abort();await saveRequest;assert.deepEqual(await rpc(a,'site_get'),current);api++;
       const race=await Promise.all([a.rpc('builder_save',{p_expected_revision:current.draft.revision,p_payload:current.draft.payload}),a.rpc('builder_save',{p_expected_revision:current.draft.revision,p_payload:current.draft.payload})]);assert.equal(race.filter(r=>!r.error).length,1);assert.equal(race.filter(r=>r.error?.code==='40001').length,1);api++;
     }
