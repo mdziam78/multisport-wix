@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {PhotonImage} from '@cf-wasm/photon';
 import {minimalExample} from '../src/page-engine/examples.ts';
 import {availableTemplates} from '../src/page-engine/appearance.mjs';
+import {fieldsFrom} from '../src/features/builder/model.ts';
 import {setTimeout as delay} from 'node:timers/promises';
 
 async function saveUI(page){const response=page.waitForResponse(r=>r.request().method()==='PUT'&&new URL(r.url()).pathname==='/app/api/builder');await page.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();const saved=await response;await saved.finished();await expect(page.getByRole('button',{name:'Zapisz wersję roboczą',exact:true})).toBeEnabled();return saved;}
@@ -61,11 +62,16 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     const attack=structuredClone(minimalExample);attack.hero={asset:'media:'+hero.id,alt:'Obraz syntetyczny'};
     if(!originalB){await rpc(b,'site_create');}let bOwned=await rpc(b,'site_get');
     const denied=await b.rpc('site_save_draft',{p_site_id:bOwned.site.id,p_expected_revision:bOwned.draft.revision,p_format_version:1,p_payload:attack});assert.equal(denied.error?.code,'22023');
+    const bFields={...fieldsFrom(bOwned.draft.payload),heroAsset:'media:'+hero.id,heroAlt:'Foreign reference must be rejected'};
+    assert.equal((await request(cb,'/app/api/builder','put',{revision:bOwned.draft.revision,fields:bFields})).status(),422);assert.deepEqual(await rpc(b,'site_get'),bOwned);api++;
     attack.hero.asset='media:'+crypto.randomUUID();owned=await rpc(a,'site_get');assert.equal((await a.rpc('site_save_draft',{p_site_id:site,p_expected_revision:owned.draft.revision,p_format_version:1,p_payload:attack})).error?.code,'22023');api++;
+    const ownFields=fieldsFrom(owned.draft.payload);
+    assert.equal((await request(ca,'/app/api/builder','put',{revision:owned.draft.revision,fields:ownFields},{origin:'https://untrusted.invalid'})).status(),403);
+    assert.equal((await request(ca,'/app/api/builder','put',{revision:owned.draft.revision,fields:{...ownFields,variant:'elite',color:'lime'}})).status(),422);assert.deepEqual(await rpc(a,'site_get'),owned);api++;
     const bads=[[images.png,'image/jpeg'],[Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),'image/svg+xml'],[images.jpeg.subarray(0,35),'image/jpeg'],[Buffer.from('MZ executable'),'image/png'],[Buffer.alloc(5242881),'image/png']];
     for(const [bytes,mime] of bads){const r=await request(ca,'/app/api/media','post',bytes,{'content-type':mime});assert.ok([413,422].includes(r.status()),'Bad image must be rejected');api++;}
     const oversized=Buffer.from(images.png);oversized.writeUInt32BE(20000001,16);assert.equal((await request(ca,'/app/api/media','post',oversized,{'content-type':'image/png'})).status(),422);api++;
-    const burst=await Promise.all(Array.from({length:12},(_,i)=>ca.request.post((secondaryOrigin&&i%2?secondaryOrigin:origin)+'/app/api/media',{headers:{origin,'content-type':'image/png'},data:images.png})));assert.ok(burst.some(r=>r.status()===429));assert.ok(burst.filter(r=>r.status()===201).length<=10);for(const r of burst)if(r.status()===201){const id=(await r.json()).id;created.push({context:ca,id});assert.equal((await request(ca,'/app/api/media/'+id)).status(),200);}api++;
+    const burst=await Promise.all(Array.from({length:12},(_,i)=>ca.request.post((secondaryOrigin&&i%2?secondaryOrigin:origin)+'/app/api/media',{headers:{origin,'content-type':'image/png'},data:images.png})));assert.ok(burst.some(r=>r.status()===429));assert.ok(burst.every(r=>[201,429].includes(r.status())));assert.equal(burst.filter(r=>r.status()===201).length,1,'One remaining attempt must be shared across both instances');for(const r of burst)if(r.status()===201){const id=(await r.json()).id;created.push({context:ca,id});assert.equal((await request(ca,'/app/api/media/'+id)).status(),200);}api++;
     // No ready records survive a failed object upload. Failed formats have been cleaned.
     const inventory=(await (await request(ca,'/app/api/media')).json()).items;assert.ok(inventory.every(m=>m.state==='ready'));api++;
     stage='private-hosted-ui';
