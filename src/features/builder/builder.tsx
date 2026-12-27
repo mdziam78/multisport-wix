@@ -14,7 +14,11 @@ export function Builder({initial,initialRevision,initialMedia,initialStep=0}:{in
   useEffect(()=>{
     const unload=(e:BeforeUnloadEvent)=>{if(dirty||saving||uploading){e.preventDefault();e.returnValue='';}};
     const click=(e:MouseEvent)=>{const a=(e.target as Element).closest?.('a');if((dirty||uploading||saving)&&a&&a.target!=='_blank'&&a.href!==location.href&&!window.confirm('Masz niezapisane zmiany. Opuścić kreator?')){e.preventDefault();e.stopPropagation();}};
-    window.addEventListener('beforeunload',unload);document.addEventListener('click',click,true);return()=>{window.removeEventListener('beforeunload',unload);document.removeEventListener('click',click,true);};
+    const navigation=(window as Window&{navigation?:EventTarget}).navigation;
+    const traverse=(event:Event)=>{if((event as Event&{navigationType?:string}).navigationType==='traverse'&&event.cancelable&&(dirty||saving||uploading)&&!window.confirm('Masz niezapisane zmiany. Opuścić kreator?'))event.preventDefault();};
+    const submit=(event:SubmitEvent)=>{if((event.target as HTMLFormElement).id!=='builder-form'&&(dirty||saving||uploading)&&!window.confirm('Masz niezapisane zmiany. Opuścić kreator?')){event.preventDefault();event.stopPropagation();}};
+    window.addEventListener('beforeunload',unload);document.addEventListener('click',click,true);document.addEventListener('submit',submit,true);navigation?.addEventListener('navigate',traverse);
+    return()=>{window.removeEventListener('beforeunload',unload);document.removeEventListener('click',click,true);document.removeEventListener('submit',submit,true);navigation?.removeEventListener('navigate',traverse);};
   },[dirty,saving,uploading]);
   function change<K extends keyof BuilderFields>(key:K,value:BuilderFields[K]){setFields(f=>({...f,[key]:value}));setDirty(true);setMissing(null);}
   function field(key:Exclude<keyof BuilderFields,'services'>,label:string,max:number,multi=false){return <label className="block" key={key}>{label}{multi?<textarea className={inputClass} rows={key==='about'?6:3} maxLength={max} value={fields[key]} onChange={e=>change(key,e.target.value)}/>:<input className={inputClass} maxLength={max} value={fields[key]} onChange={e=>change(key,e.target.value)} autoComplete={key==='email'?'email':key==='phone'?'tel':'off'}/>}</label>;}
@@ -36,7 +40,7 @@ export function Builder({initial,initialRevision,initialMedia,initialStep=0}:{in
   return <section className="mx-auto w-full max-w-4xl min-w-0 space-y-6">
     <header><h1 className="text-3xl font-bold">{initialRevision?'Edytuj stronę':'Dodaj stronę'}</h1><p className="mt-2 text-muted-foreground">Uzupełnij dane w swoim tempie. Zapisujesz prywatny draft; zapis nie publikuje strony.</p></header>
     <nav aria-label="Kroki kreatora" className="flex flex-wrap gap-2">{steps.map((label,i)=><Button key={label} type="button" size="sm" variant={step===i?'default':'outline'} aria-current={step===i?'step':undefined} disabled={busy} onClick={()=>setStep(i)}>{i+1}. {label}</Button>)}</nav>
-    <form noValidate onSubmit={e=>{e.preventDefault();void save();}} className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6">
+    <form id="builder-form" noValidate onSubmit={e=>{e.preventDefault();void save();}} className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6">
       <h2 ref={heading} tabIndex={-1} className="mb-6 text-xl font-bold outline-none">{step+1}. {steps[step]}</h2>
       <fieldset disabled={busy} className="min-w-0 space-y-5"><legend className="sr-only">{steps[step]}</legend>
       {step===0&&<>{field('name','Nazwa działalności',100)}{field('summary','Krótki opis',500,true)}{field('about','O mnie / nas (opcjonalnie)',3000,true)}</>}

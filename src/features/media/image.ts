@@ -23,11 +23,12 @@ export function imageHeader(b:Uint8Array) {
 }
 export function cleanImage(bytes:Uint8Array,declaredMime:string) {
   const meta=imageHeader(bytes); if(meta.mime!==declaredMime)throw invalid();
+  const output=stripMetadata(bytes,meta.mime);
   let image:PhotonImage|undefined;
   try {
     image=PhotonImage.new_from_byteslice(bytes);
     if(image.get_width()!==meta.width||image.get_height()!==meta.height)throw invalid();
-    const output=stripMetadata(bytes,meta.mime); if(!output.length||output.length>5242880)throw invalid();
+    if(!output.length||output.length>5242880)throw invalid();
     return {bytes:output,mime:meta.mime,width:meta.width,height:meta.height};
   } catch {throw invalid();} finally {image?.free();}
 }
@@ -40,9 +41,9 @@ function stripMetadata(b:Uint8Array,mime:string){
     if(!ended)throw invalid();return join(chunks);
   }
   if(mime==='image/webp'){
-    const total=v.getUint32(4,true)+8;if(total>b.length)throw invalid();const chunks:Uint8Array[]=[];let p=12;
-    while(p+8<=total){const size=v.getUint32(p+4,true),end=p+8+size+(size%2);if(end>total)throw invalid();const kind=text(p);if(['VP8 ','VP8L','ALPH','VP8X'].includes(kind)){const c=b.slice(p,end);if(kind==='VP8X'){if(size!==10)throw invalid();c[8]&=~(32|8|4);}chunks.push(c);}p=end;}
-    if(p!==total)throw invalid();const data=join(chunks),header=b.slice(0,12);new DataView(header.buffer).setUint32(4,4+data.length,true);return join([header,data]);
+    const total=v.getUint32(4,true)+8;if(total>b.length)throw invalid();const chunks:Uint8Array[]=[];let p=12,pixels=0;
+    while(p+8<=total){const size=v.getUint32(p+4,true),end=p+8+size+(size%2);if(end>total)throw invalid();const kind=text(p);if(['VP8 ','VP8L'].includes(kind)){const inner=imageHeader(join([b.subarray(0,12),b.subarray(p,end)])),outer=imageHeader(b);if(inner.width!==outer.width||inner.height!==outer.height||++pixels!==1)throw invalid();}if(['VP8 ','VP8L','ALPH','VP8X'].includes(kind)){const c=b.slice(p,end);if(kind==='VP8X'){if(size!==10)throw invalid();c[8]&=~(32|8|4);}chunks.push(c);}p=end;}
+    if(p!==total||pixels!==1)throw invalid();const data=join(chunks),header=b.slice(0,12);new DataView(header.buffer).setUint32(4,4+data.length,true);return join([header,data]);
   }
   const chunks=[b.subarray(0,2)];let p=2,ended=false;
   while(p<b.length){const start=p;if(b[p++]!==255)throw invalid();while(b[p]===255)p++;const marker=b[p++];if(marker===217){chunks.push(b.subarray(start,p));ended=true;break;}if(marker===1||marker>=208&&marker<=215){chunks.push(b.subarray(start,p));continue;}if(p+2>b.length)throw invalid();const size=v.getUint16(p),end=p+size;if(size<2||end>b.length)throw invalid();if(!(marker>=224&&marker<=239)&&marker!==254)chunks.push(b.subarray(start,end));p=end;

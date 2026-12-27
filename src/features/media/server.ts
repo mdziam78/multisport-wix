@@ -19,7 +19,7 @@ export async function listMedia() {
 export async function mutateMedia(capability:string, op:string, id?:string, meta?:Json) {
   const client=await createClient<SiteDatabase>({useSession:true,mediaCapability:capability});
   const {data,error}=await client.rpc('media_mutate',{p_op:op,...(id?{p_id:id}:{}),...(meta?{p_meta:meta}:{})});
-  if(error&&process.env.CI==='true')console.error('MS-05-01 media RPC code '+(/^[A-Z0-9]{5}$/.test(error.code)?error.code:'unknown'));
+  if(error&&process.env.CI==='true')console.error('MS-05-01 media RPC '+op+' code '+(/^[A-Z0-9]{5}$/.test(error.code)?error.code:'unknown')+(['query returned more than one row','more than one row returned by a subquery used as an expression','ON CONFLICT DO UPDATE command cannot affect row a second time'].includes(error.message)?' '+error.message:''));
   if(error?.code==='P0001') throw new BuilderError(429,'Limit: 10 prób na minutę oraz 20 plików / 100 MiB. Usuń nieużywane pliki lub spróbuj później.');
   if(error?.code==='23514' && op==='delete') throw new BuilderError(409,'Plik jest używany w drafcie lub historii publikacji i nie może zostać usunięty.');
   databaseError(error); if(!data) throw new BuilderError(503,'Nie zapisano pliku.'); return data;

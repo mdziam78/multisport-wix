@@ -45,7 +45,7 @@ execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U
 const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,MEDIA_CAPABILITY:capability};delete env.APP_ENV;
 execFileSync('npm',['run','build'],{stdio:'inherit',env});
 const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port','3000'],{stdio:['ignore','ignore','pipe'],env,detached:true});
-server.stderr.on('data',chunk=>{for(const line of String(chunk).split('\n'))if(/^MS-05-01 media RPC code [A-Z0-9]{5}$/.test(line))console.log(line);});
+server.stderr.on('data',chunk=>{for(const line of String(chunk).split('\n'))if(/^MS-05-01 media RPC (reserve|finish|delete|forget) code [A-Z0-9]{5}(?: query returned more than one row| more than one row returned by a subquery used as an expression| ON CONFLICT DO UPDATE command cannot affect row a second time)?$/.test(line))console.log(line);});
 try {
   let ready=false;
   for(let i=0;i<60;i++) {try {if((await fetch(origin+'/logowanie')).ok){ready=true;break;}}catch{} await delay(1000);}
@@ -62,7 +62,7 @@ try {
     await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),{variant:'elite'});
     const builderA=await identity('builder-a'),builderB=await identity('builder-b');
     const diagnosticUser=(await builderA.auth.getUser()).data.user.id;
-    try {execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:`begin; set local role authenticated; do $probe$ begin perform set_config('request.jwt.claims','${JSON.stringify({sub:diagnosticUser,role:'authenticated'})}',true); perform set_config('request.headers','${JSON.stringify({'x-media-capability':capability})}',true); perform public.media_mutate('reserve'); end $probe$; rollback;`,stdio:['pipe','ignore','pipe']});}
+    try {execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:`begin; set local role authenticated; do $probe$ declare m jsonb; begin perform set_config('request.jwt.claims','${JSON.stringify({sub:diagnosticUser,role:'authenticated'})}',true); perform set_config('request.headers','${JSON.stringify({'x-media-capability':capability})}',true); m:=public.media_mutate('reserve'); perform public.media_mutate('finish',(m->>'id')::uuid,'{"mime":"image/png","width":64,"height":48,"bytes":300}'); end $probe$; rollback;`,stdio:['pipe','ignore','pipe']});}
     catch(e){const safe=String(e.stderr??'').match(/(?:PL\/pgSQL function[^\n]+|more than one row[^\n]*)/g)??[];console.log('Supplemental isolated media reserve diagnostic: '+safe.join(' | '));}
     try {await runBuilderBrowser(builderA,builderB,{origin,url,key});}
     finally {await builderA.auth.signOut({scope:'local'});await builderB.auth.signOut({scope:'local'});}
