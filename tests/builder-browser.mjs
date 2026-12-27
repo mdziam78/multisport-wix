@@ -55,7 +55,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     stage='hosted-api';
     const invalid=await request(ca,'/app/api/builder','put',{revision:owned.draft.revision,fields:{owner_id:originalB?.site.owner_id??crypto.randomUUID()}});assert.equal(invalid.status(),422);
     const staleZero=await a.rpc('builder_save',{p_expected_revision:0,p_payload:{}});assert.equal(staleZero.error?.code,'40001');assert.equal((await rpc(a,'site_get')).site.id,site);api++;
-    const upload=async(c,bytes,mime)=>{const r=await request(c,'/app/api/media','post',bytes,{'content-type':mime});assert.equal(r.status(),201,'Real upload failed');const item=await r.json();created.push({context:c,id:item.id});return item;};
+    const upload=async(c,bytes,mime)=>{const r=await request(c,'/app/api/media','post',Buffer.from(bytes),{'content-type':mime});assert.equal(r.status(),201,'Real upload failed');const item=await r.json();created.push({context:c,id:item.id});return item;};
     const logo=await upload(ca,images.png,'image/png'),webp=await upload(ca,images.webp,'image/webp');api+=3;
     const read=await request(ca,'/app/api/media/'+hero.id);assert.equal(read.status(),200);assert.equal(read.headers()['content-type'],'image/jpeg');assert.ok(read.headers()['cache-control'].includes('no-store'));assert.equal(read.headers()['x-content-type-options'],'nosniff');const clean=await read.body();assert.ok(images.jpeg.includes(Buffer.from('GPS'))&&!clean.includes(Buffer.from('Exif'))&&!clean.includes(Buffer.from('GPS')));api++;
     for(const c of [cb,cn]){const r=await request(c,'/app/api/media/'+hero.id);assert.ok([401,404].includes(r.status()));const d=await request(c,'/app/api/media/'+hero.id,'delete');assert.ok([401,404].includes(d.status()));}api++;
