@@ -16,5 +16,12 @@
   },
   "vars": { "APP_ENV": "preview" },
   "r2_buckets": [{ "binding": "OWNER_MEDIA", "bucket_name": "multisport-wix-preview-media" }],
+  "env": {
+    "preview": {
+      "name": "multisport-wix-preview",
+      "vars": { "APP_ENV": "preview" },
+      "r2_buckets": [{ "binding": "OWNER_MEDIA", "bucket_name": "multisport-wix-preview-media" }]
+    }
+  },
   "observability": { "enabled": false }
 }

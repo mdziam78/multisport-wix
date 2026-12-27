@@ -9,7 +9,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 export function syntheticImages(){
   const image=new PhotonImage(new Uint8Array(64*48*4).map((_,i)=>i%4===3?255:i%251),64,48);
-  try{return {png:Buffer.from(image.get_bytes()),jpeg:Buffer.from(image.get_bytes_jpeg(85)),webp:Buffer.from(image.get_bytes_webp())};}finally{image.free();}
+  try{const jpeg=Buffer.from(image.get_bytes_jpeg(85)),metadata=Buffer.from('Exif\0\0GPS-SYNTHETIC-CONTROL'),marker=Buffer.from([255,216,255,225,0,metadata.length+2]);return {png:Buffer.from(image.get_bytes()),jpeg:Buffer.concat([marker,metadata,jpeg.subarray(2)]),webp:Buffer.from(image.get_bytes_webp())};}finally{image.free();}
 }
 // Real Next routes + real Auth/RLS/R2 (local workerd in CI, remote R2 on PREVIEW).
 // No request interception, screenshots, trace, mocked storage or forged tokens.
@@ -48,7 +48,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     await expect(pa.getByText('Plik gotowy. Zapisz wersję roboczą, aby zapamiętać wybór.',{exact:true})).toBeVisible();
     const hero=(await (await request(ca,'/app/api/media')).json()).items[0];created.push({context:ca,id:hero.id});ui++;
     const logo=await upload(ca,images.png,'image/png'),webp=await upload(ca,images.webp,'image/webp');api+=3;
-    const read=await request(ca,'/app/api/media/'+hero.id);assert.equal(read.status(),200);assert.equal(read.headers()['content-type'],'image/webp');assert.ok(read.headers()['cache-control'].includes('no-store'));assert.equal(read.headers()['x-content-type-options'],'nosniff');const clean=await read.body();assert.ok(!clean.includes(Buffer.from('Exif'))&&!clean.includes(Buffer.from('GPS')));api++;
+    const read=await request(ca,'/app/api/media/'+hero.id);assert.equal(read.status(),200);assert.equal(read.headers()['content-type'],'image/jpeg');assert.ok(read.headers()['cache-control'].includes('no-store'));assert.equal(read.headers()['x-content-type-options'],'nosniff');const clean=await read.body();assert.ok(images.jpeg.includes(Buffer.from('GPS'))&&!clean.includes(Buffer.from('Exif'))&&!clean.includes(Buffer.from('GPS')));api++;
     for(const c of [cb,cn]){const r=await request(c,'/app/api/media/'+hero.id);assert.ok([401,404].includes(r.status()));const d=await request(c,'/app/api/media/'+hero.id,'delete');assert.ok([401,404].includes(d.status()));}api++;
     const attack=structuredClone(minimalExample);attack.hero={asset:'media:'+hero.id,alt:'Obraz syntetyczny'};
     if(!originalB){await rpc(b,'site_create');}let bOwned=await rpc(b,'site_get');

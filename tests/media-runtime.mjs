@@ -13,6 +13,6 @@ try{
   for(const [w,h] of [[64,48],[5000,4000]]){
     const raw=new Uint8Array(w*h*4);for(let i=3;i<raw.length;i+=4)raw[i]=255;
     const image=new PhotonImage(raw,w,h);let bytes;try{bytes=image.get_bytes();}finally{image.free();}
-    const r=await fetch('http://127.0.0.1:8788',{method:'POST',headers:{'content-type':'image/png'},body:bytes});assert.equal(r.status,200,`workerd valid ${w}x${h}`);assert.equal(r.headers.get('x-width'),String(w));assert.equal(r.headers.get('x-height'),String(h));console.log(`PASS isolated workerd PNG decode/metadata-free WebP ${w}x${h}`);
+    const r=await fetch('http://127.0.0.1:8788',{method:'POST',headers:{'content-type':'image/png'},body:bytes});assert.equal(r.status,200,`workerd valid ${w}x${h}`);assert.equal(r.headers.get('x-width'),String(w));assert.equal(r.headers.get('x-height'),String(h));console.log(`PASS isolated workerd PNG decode and metadata removal ${w}x${h}`);
   }
 }finally{child.kill();}

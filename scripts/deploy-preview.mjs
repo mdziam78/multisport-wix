@@ -8,7 +8,7 @@ const secrets=JSON.parse(readFileSync('.cloudflare/preview-secrets.json','utf8')
 secrets.MEDIA_CAPABILITY=process.env.MEDIA_CAPABILITY;
 writeFileSync('.cloudflare/preview-secrets.json',JSON.stringify(secrets),{mode:0o600});
 const result = spawnSync(process.execPath, [
-  "node_modules/wrangler/bin/wrangler.js", "deploy", "--strict",
+  "node_modules/wrangler/bin/wrangler.js", "deploy", "--env", "preview", "--strict",
   "--secrets-file", ".cloudflare/preview-secrets.json",
   "--var", `APP_GIT_SHA:${commit}`, "--var", "APP_ENV:preview",
   "--message", `MS-01-03-PREVIEW-${commit}`,

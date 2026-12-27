@@ -2,7 +2,8 @@ import { PhotonImage } from '@cf-wasm/photon';
 import { BuilderError } from '../builder/errors';
 const invalid=()=>new BuilderError(422,'Wybierz poprawny JPEG, PNG lub WebP: do 5 MiB i 20 megapikseli.');
 // Read bounded header dimensions before allocating decoded pixels. The decoder
-// then verifies the complete raster; re-encoding discards EXIF/GPS and other metadata.
+// then verifies the complete raster. Metadata is removed from the original
+// compressed container: no lossy conversion, alpha loss or output size inflation.
 export function imageHeader(b:Uint8Array) {
   if(b.length<16||b.length>5242880) throw invalid();
   const v=new DataView(b.buffer,b.byteOffset,b.byteLength);
@@ -26,7 +27,26 @@ export function cleanImage(bytes:Uint8Array,declaredMime:string) {
   try {
     image=PhotonImage.new_from_byteslice(bytes);
     if(image.get_width()!==meta.width||image.get_height()!==meta.height)throw invalid();
-    const output=image.get_bytes_webp(); if(!output.length||output.length>5242880)throw invalid();
-    return {bytes:output,mime:'image/webp',width:meta.width,height:meta.height};
+    const output=stripMetadata(bytes,meta.mime); if(!output.length||output.length>5242880)throw invalid();
+    return {bytes:output,mime:meta.mime,width:meta.width,height:meta.height};
   } catch {throw invalid();} finally {image?.free();}
+}
+function join(chunks:Uint8Array[]){const result=new Uint8Array(chunks.reduce((n,c)=>n+c.length,0));let at=0;for(const c of chunks){result.set(c,at);at+=c.length;}return result;}
+function stripMetadata(b:Uint8Array,mime:string){
+  const v=new DataView(b.buffer,b.byteOffset,b.byteLength),text=(p:number)=>String.fromCharCode(...b.subarray(p,p+4));
+  if(mime==='image/png'){
+    const chunks=[b.subarray(0,8)];let p=8,ended=false;
+    while(p+12<=b.length){const size=v.getUint32(p),end=p+12+size;if(end>b.length)throw invalid();const kind=text(p+4);if(['IHDR','PLTE','IDAT','IEND','tRNS','gAMA','sRGB'].includes(kind))chunks.push(b.subarray(p,end));p=end;if(kind==='IEND'){ended=true;break;}}
+    if(!ended)throw invalid();return join(chunks);
+  }
+  if(mime==='image/webp'){
+    const total=v.getUint32(4,true)+8;if(total>b.length)throw invalid();const chunks:Uint8Array[]=[];let p=12;
+    while(p+8<=total){const size=v.getUint32(p+4,true),end=p+8+size+(size%2);if(end>total)throw invalid();const kind=text(p);if(['VP8 ','VP8L','ALPH','VP8X'].includes(kind)){const c=b.slice(p,end);if(kind==='VP8X'){if(size!==10)throw invalid();c[8]&=~(32|8|4);}chunks.push(c);}p=end;}
+    if(p!==total)throw invalid();const data=join(chunks),header=b.slice(0,12);new DataView(header.buffer).setUint32(4,4+data.length,true);return join([header,data]);
+  }
+  const chunks=[b.subarray(0,2)];let p=2,ended=false;
+  while(p<b.length){const start=p;if(b[p++]!==255)throw invalid();while(b[p]===255)p++;const marker=b[p++];if(marker===217){chunks.push(b.subarray(start,p));ended=true;break;}if(marker===1||marker>=208&&marker<=215){chunks.push(b.subarray(start,p));continue;}if(p+2>b.length)throw invalid();const size=v.getUint16(p),end=p+size;if(size<2||end>b.length)throw invalid();if(!(marker>=224&&marker<=239)&&marker!==254)chunks.push(b.subarray(start,end));p=end;
+    if(marker===218){const scan=p;while(p<b.length){if(b[p]!==255){p++;continue;}let next=p+1;while(b[next]===255)next++;if(b[next]===0||b[next]>=208&&b[next]<=215){p=next+1;continue;}break;}chunks.push(b.subarray(scan,p));}
+  }
+  if(!ended)throw invalid();return join(chunks);
 }

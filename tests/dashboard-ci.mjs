@@ -61,6 +61,9 @@ try {
     await runEliteBrowser(a,b,{origin,url,key});
     await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),{variant:'elite'});
     const builderA=await identity('builder-a'),builderB=await identity('builder-b');
+    const diagnosticUser=(await builderA.auth.getUser()).data.user.id;
+    try {execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:`begin; set local role authenticated; do $probe$ begin perform set_config('request.jwt.claims','${JSON.stringify({sub:diagnosticUser,role:'authenticated'})}',true); perform set_config('request.headers','${JSON.stringify({'x-media-capability':capability})}',true); perform public.media_mutate('reserve'); end $probe$; rollback;`,stdio:['pipe','ignore','pipe']});}
+    catch(e){const safe=String(e.stderr??'').match(/(?:PL\/pgSQL function[^\n]+|more than one row[^\n]*)/g)??[];console.log('Supplemental isolated media reserve diagnostic: '+safe.join(' | '));}
     try {await runBuilderBrowser(builderA,builderB,{origin,url,key});}
     finally {await builderA.auth.signOut({scope:'local'});await builderB.auth.signOut({scope:'local'});}
   }

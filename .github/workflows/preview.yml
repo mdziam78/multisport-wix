@@ -35,7 +35,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build:preview
-      - run: npx wrangler deploy --dry-run
+      - run: npx wrangler deploy --dry-run --env preview
+      - name: Real isolated workerd decoder, including 20 MP
+        run: node tests/media-runtime.mjs
       - name: Deploy protected PREVIEW
         if: github.event_name != 'pull_request'
         run: npm run deploy:preview
