@@ -15,5 +15,6 @@
     "not_found_handling": "none"
   },
   "vars": { "APP_ENV": "preview" },
+  "r2_buckets": [{ "binding": "OWNER_MEDIA", "bucket_name": "multisport-wix-preview-media" }],
   "observability": { "enabled": false }
 }

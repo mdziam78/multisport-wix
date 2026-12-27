@@ -9,7 +9,7 @@ import { isPowerPalette, powerPalettes, isBalancePalette, balancePalettes, isEli
 
 export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboardSite>> }) {
   if (data.state === "error") return <Card><CardHeader><CardTitle>Nie udało się odczytać strony</CardTitle><CardDescription>Spróbuj ponownie. Nie zmieniono zapisanych danych.</CardDescription></CardHeader><CardContent><Button asChild variant="outline"><a href="/app">Spróbuj ponownie</a></Button></CardContent></Card>;
-  if (data.state === "empty") return <Card><CardHeader><CardTitle>Nie masz jeszcze strony</CardTitle><CardDescription>Twoja strona pojawi się tutaj po jej utworzeniu.</CardDescription></CardHeader><CardContent className="space-y-3"><Button disabled aria-describedby="create-unavailable">Dodaj stronę</Button><p id="create-unavailable" className="text-sm text-muted-foreground">Tworzenie strony nie jest jeszcze dostępne.</p></CardContent></Card>;
+  if (data.state === "empty") return <Card><CardHeader><CardTitle>Nie masz jeszcze strony</CardTitle><CardDescription>Twoja strona pojawi się tutaj po jej utworzeniu.</CardDescription></CardHeader><CardContent><Button asChild><Link href="/app/edytuj">Dodaj stronę</Link></Button></CardContent></Card>;
   const { owned, publication } = data;
   const summary = siteSummary(owned, publication);
   const page = validatePage(owned.draft.payload);
@@ -32,13 +32,12 @@ export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboa
           <p className="mt-2 text-sm">Zapisany wygląd: {currentPower ? `POWER · ${currentPower.name}` : currentBalance ? `BALANCE · ${currentBalance.name}` : currentElite ? `ELITE · ${currentElite.name}` : current?.variant === "reference" ? "Referencyjny · ENERGY" : "Nieuzupełniony"}</p>
           {validatePage(owned.draft.payload, "draft").ok ? <AppearanceForm revision={owned.draft.revision} current={current} /> : <p className="mt-3 text-sm text-muted-foreground">Ta wersja dokumentu wymaga uzupełnienia przed zapisem wyglądu. Dane pozostają bez zmian.</p>}
         </section>
-        <div className="flex flex-wrap gap-3"><Button disabled aria-describedby="edit-unavailable">Edytuj stronę</Button>{page.ok && <Button asChild variant="outline"><Link href="/app/podglad?source=draft">Otwórz podgląd</Link></Button>}</div>
-        <p id="edit-unavailable" className="text-sm text-muted-foreground">Edytor strony nie jest jeszcze dostępny.</p>
+        <div className="flex flex-wrap gap-3"><Button asChild><Link href="/app/edytuj">Edytuj stronę</Link></Button>{page.ok && <Button asChild variant="outline"><Link href="/app/podglad?source=draft">Otwórz podgląd</Link></Button>}</div>
       </CardContent>
     </Card>
     <div className="min-w-0 space-y-6">
       <Card><CardHeader><CardTitle>Podgląd wersji roboczej</CardTitle><CardDescription>{page.ok ? "Zapisana wersja robocza Twojej strony." : "Uzupełnij dokument, aby zobaczyć podgląd."}</CardDescription></CardHeader><CardContent>
-        {page.ok ? <iframe key={owned.draft.revision} title="Podgląd własnej strony" src="/app/miniatura" sandbox="" loading="lazy" tabIndex={-1} className="pointer-events-none h-80 w-full rounded-md border border-border bg-white" /> : <p className="text-sm text-muted-foreground">Nie wyświetlamy przykładowej strony w miejsce Twoich danych.</p>}
+        {page.ok ? <iframe key={owned.draft.revision} title="Podgląd własnej strony" src="/app/miniatura" sandbox="allow-same-origin" loading="lazy" tabIndex={-1} className="pointer-events-none h-80 w-full rounded-md border border-border bg-white" /> : <p className="text-sm text-muted-foreground">Nie wyświetlamy przykładowej strony w miejsce Twoich danych.</p>}
       </CardContent></Card>
       <Card><CardHeader><CardTitle>Kod QR</CardTitle><CardDescription>{publication ? "Publiczny adres strony nie jest jeszcze dostępny." : "Kod QR będzie dostępny po publikacji strony pod publicznym adresem."}</CardDescription></CardHeader></Card>
       <Card><CardHeader><CardTitle>Statystyki odwiedzin</CardTitle><CardDescription>Statystyki nie są jeszcze podłączone. Pakiet klienta i pomiar odwiedzin nie są dostępne.</CardDescription></CardHeader></Card>

@@ -1,10 +1,10 @@
 # MS-05-01 — Kreator własnej strony: treść, zdjęcie i zapis draftu
 
-Wersja **1.0 — PROJEKT DO AKCEPTACJI**. Wykonawca przyszłej realizacji: Codex.
+Wersja **1.0 — ZATWIERDZONA do realizacji przez właściciela 27.12.2026**. Wykonawca: Codex. Nie jest to odbiór implementacji.
 Karta: https://trello.com/c/zi00ORuO. Dokumentacja: `docs/etap-05/01-builder/`.
 Gałąź dokumentacji: `docs/ms-05-01-builder-contract`; przyszła implementacja: `ms-05-01-builder`.
 
-**Ten dokument nie upoważnia do implementacji, migracji, tworzenia zasobów ani wdrożenia. Rozpoczęcie wyłącznie po wyraźnej akceptacji właściciela.**
+**Właściciel zatwierdził MS-05-01 v1.0 w rozmowie 27.12.2026 i polecił kompletną realizację, testy oraz chronione PREVIEW. Zgoda obejmuje wyłącznie opisany zakres; nowe płatne zasoby wymagają osobnej decyzji. Odbiór implementacji pozostaje odrębny.**
 
 ## 1. Cel i zależności
 

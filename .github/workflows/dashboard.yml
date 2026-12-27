@@ -2,7 +2,7 @@ name: Dashboard real accounts
 on:
   pull_request:
     branches: [main]
-    paths: ['src/features/dashboard/**', 'src/page-engine/**', 'src/app/app/**', 'supabase/**', 'tests/dashboard*', 'tests/power*', 'tests/balance*', 'tests/elite*', '.github/workflows/dashboard.yml']
+    paths: ['src/features/dashboard/**', 'src/features/builder/**', 'src/features/media/**', 'src/page-engine/**', 'src/app/**', 'supabase/**', 'tests/dashboard*', 'tests/builder*', 'tests/power*', 'tests/balance*', 'tests/elite*', 'package*', 'wrangler.jsonc', '.github/workflows/dashboard.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --experimental-strip-types --test tests/dashboard-model.test.mjs
+      - run: node --experimental-strip-types --test tests/builder-model.test.mjs
       - run: npx playwright install --with-deps chromium
       - name: Start clean isolated Supabase with real Auth and Mailpit
         shell: bash

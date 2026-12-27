@@ -25,6 +25,7 @@ export type Publication = {
 };
 export type PublicPublication = Omit<Publication, "source_draft_revision">;
 export type OwnedSite = { site: Site; draft: Draft };
+export type OwnerMedia = { id: string; object_key: string; state: 'pending' | 'ready' | 'deleting'; mime: string | null; width: number | null; height: number | null; bytes: number; created_at: string };
 
 /** Only the exposed RPC schema. Storage tables are deliberately not exposed. */
 export type SiteDatabase = {
@@ -32,6 +33,10 @@ export type SiteDatabase = {
     Tables: Record<string, never>;
     Views: Record<string, never>;
     Functions: {
+      builder_save: { Args: { p_expected_revision: number; p_payload: SiteDocument }; Returns: OwnedSite };
+      media_list: { Args: Record<string, never>; Returns: OwnerMedia[] };
+      media_mutate: { Args: { p_op: string; p_id?: string; p_meta?: Json }; Returns: OwnerMedia };
+      media_current: { Args: { p_site_id: string; p_id: string }; Returns: OwnerMedia | null };
       site_create: { Args: Record<string, never>; Returns: Site };
       site_get: { Args: Record<string, never>; Returns: OwnedSite | null };
       site_save_draft: { Args: { p_site_id: string; p_expected_revision: number; p_format_version: number; p_payload: SiteDocument }; Returns: Draft };

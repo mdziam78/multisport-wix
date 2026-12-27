@@ -1,7 +1,7 @@
 import { draft, published } from './validators.mjs';
 import type { PowerPalette, BalancePalette, ElitePalette } from './appearance.mjs';
 
-export type PageImage = { asset: 'demo-gym-v1'; alt: string };
+export type PageImage = { asset: 'demo-gym-v1' | `media:${string}`; alt: string };
 export type PageDocument = {
   schemaVersion: 1;
   business: { name: string; summary: string };

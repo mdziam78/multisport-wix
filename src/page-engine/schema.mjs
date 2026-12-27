@@ -8,7 +8,8 @@ export const mediaManifest = {
 const text = (max, min = 1) => ({ type: 'string', minLength: min, maxLength: max,
   ...(min ? { pattern: '[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]' } : {}), not: { pattern: '[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]' } });
 const object = (properties, required = Object.keys(properties)) => ({ type: 'object', additionalProperties: false, properties, required });
-const image = object({ asset: { enum: Object.keys(mediaManifest.assets) }, alt: text(200) });
+const mediaAsset = { type: 'string', pattern: '^(demo-gym-v1|media:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$' };
+const image = object({ asset: mediaAsset, alt: text(200) });
 const referenceAppearance = object({ variant: { const: 'reference' }, color: { const: 'energy' } });
 const powerAppearance = object({ variant: { const: 'power' }, color: { enum: Object.keys(powerPalettes) } });
 const balanceAppearance = object({ variant: { const: 'balance' }, color: { enum: Object.keys(balancePalettes) } });
@@ -21,7 +22,7 @@ export const publishedSchema = {
     about: text(3000, 0),
     services: { type: 'array', minItems: 1, maxItems: 6, items: object({ name: text(100), description: text(1000) }) },
     hero: image,
-    logo: object({ asset: { enum: Object.keys(mediaManifest.assets) }, alt: text(200, 0) }),
+    logo: object({ asset: mediaAsset, alt: text(200, 0) }),
     gallery: { type: 'array', maxItems: 6, items: image },
     contact: { ...object({
       email: { ...text(254), pattern: '^[A-Za-z0-9.!#$%&\x27*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$' },

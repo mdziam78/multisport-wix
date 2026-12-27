@@ -6,7 +6,10 @@ import { BalanceRenderer } from './balance';
 import { EliteRenderer } from './elite';
 
 export type MediaResolver = (id: PageImage['asset']) => { src: string; width: number; height: number };
-export const staticMedia: MediaResolver = id => mediaManifest.assets[id];
+export const staticMedia: MediaResolver = id => {
+  if (id !== 'demo-gym-v1') throw new Error('Owner media requires an authorized resolver');
+  return mediaManifest.assets[id];
+};
 export function PageRenderer({ document: d, resolveMedia = staticMedia }: { document: PageDocument; resolveMedia?: MediaResolver }) {
   if (d.appearance.variant === 'power') return <PowerRenderer document={{ ...d, appearance: d.appearance }} resolveMedia={resolveMedia} />;
   if (d.appearance.variant === 'balance') return <BalanceRenderer document={{ ...d, appearance: d.appearance }} resolveMedia={resolveMedia} />;

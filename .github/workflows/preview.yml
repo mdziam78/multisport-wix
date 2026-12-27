@@ -41,6 +41,7 @@ jobs:
         run: npm run deploy:preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          MEDIA_CAPABILITY: ${{ secrets.MEDIA_CAPABILITY }}
       - name: Verify deployed application
         if: github.event_name != 'pull_request'
         run: npm run verify:preview
