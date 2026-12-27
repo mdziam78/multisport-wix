@@ -93,6 +93,10 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     for(const width of [360,768,1440]){await pa.setViewportSize({width,height:1000});for(let i=0;i<5;i++){await pa.getByRole('button',{name:`${i+1}. ${['Działalność','Oferta','Materiały','Kontakt','Wygląd i podgląd'][i]}`,exact:true}).click();assert.equal(await pa.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`Builder overflow ${width}/${i}`);const axe=await new AxeBuilder({page:pa}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();assert.equal(axe.violations.length,0,`Builder axe ${width}/${i}`);ui++;}}
     const beforeGet=await rpc(a,'site_get');await pb.goto(origin+'/app/edytuj?owner='+beforeGet.site.owner_id);await expect(pb.getByLabel('Nazwa działalności',{exact:true})).not.toHaveValue(beforeGet.draft.payload.business.name);assert.deepEqual(await rpc(a,'site_get'),beforeGet);api++;
     if(limits){stage='storage-limit';console.log('Builder: testing distributed rate and 20-file quota using synthetic B uploads.');for(let batch=0;batch<2;batch++){if(batch)await delay(61000);for(let i=0;i<10;i++)await upload(cb,images.png,'image/png');}await delay(61000);assert.equal((await request(cb,'/app/api/media','post',images.png,{'content-type':'image/png'})).status(),429);api++;}
+    stage='20mp-upload';
+    const largePixels=new Uint8Array(5000*4000*4);for(let i=3;i<largePixels.length;i+=4)largePixels[i]=255;
+    const largeImage=new PhotonImage(largePixels,5000,4000);let largeBytes;try{largeBytes=largeImage.get_bytes();}finally{largeImage.free();}
+    const large=await upload(ca,largeBytes,'image/png');assert.equal(large.width,5000);assert.equal(large.height,4000);assert.equal((await request(ca,'/app/api/media/'+large.id)).status(),200);api++;
     if(!hosted){
       stage='interrupted-requests';
       // Only isolated ordinary Auth cookies, in memory. Never export Access.
