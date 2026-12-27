@@ -61,17 +61,6 @@ try {
     await runEliteBrowser(a,b,{origin,url,key});
     await runPowerApi(a,b,createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),{variant:'elite'});
     const builderA=await identity('builder-a'),builderB=await identity('builder-b');
-    const diagnosticUser=(await builderA.auth.getUser()).data.user.id;
-    try {execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],{input:`begin; set local role authenticated; do $probe$ declare m jsonb; begin perform set_config('request.jwt.claims','${JSON.stringify({sub:diagnosticUser,role:'authenticated'})}',true); perform set_config('request.headers','${JSON.stringify({'x-media-capability':capability})}',true); m:=public.media_mutate('reserve'); perform public.media_mutate('finish',(m->>'id')::uuid,'{"mime":"image/png","width":64,"height":48,"bytes":300}'); end $probe$; rollback;`,stdio:['pipe','ignore','pipe']});}
-    catch(e){const safe=String(e.stderr??'').match(/(?:PL\/pgSQL function[^\n]+|more than one row[^\n]*)/g)??[];console.log('Supplemental isolated media reserve diagnostic: '+safe.join(' | '));}
-    const probeIdentity=await identity('media-diagnostic');
-    const probe=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{headers:{'x-media-capability':capability}}});
-    const probeSession=(await probeIdentity.auth.getSession()).data.session;
-    await probe.auth.setSession({access_token:probeSession.access_token,refresh_token:probeSession.refresh_token});
-    const probeResult=await probe.rpc('media_mutate',{p_op:'reserve'});
-    if(probeResult.error?.code==='21000')console.log('Isolated empty-media reserve cardinality diagnostic: '+probeResult.error.message);
-    else if(probeResult.data){await probe.rpc('media_mutate',{p_op:'delete',p_id:probeResult.data.id});await probe.rpc('media_mutate',{p_op:'forget',p_id:probeResult.data.id});}
-    await probeIdentity.auth.signOut({scope:'local'});await probe.auth.signOut({scope:'local'});
     try {await runBuilderBrowser(builderA,builderB,{origin,url,key});}
     finally {await builderA.auth.signOut({scope:'local'});await builderB.auth.signOut({scope:'local'});}
   }

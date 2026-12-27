@@ -69,11 +69,11 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(uid::text,501));
   if p_op='reserve' then
     insert into site_data.media_attempts(owner_id) values(uid) on conflict do nothing;
-    select coalesce(array_agg(t),'{}') into recent from site_data.media_attempts a,unnest(a.attempts) t where t>clock_timestamp()-interval '1 minute';
+    select coalesce(array_agg(t),'{}') into recent from site_data.media_attempts a,unnest(a.attempts) t where a.owner_id=uid and t>clock_timestamp()-interval '1 minute';
     if cardinality(recent)>=10 then raise exception using errcode='P0001',message='media_rate_limit'; end if;
-    update site_data.media_attempts set attempts=array_append(recent,clock_timestamp());
+    update site_data.media_attempts set attempts=array_append(recent,clock_timestamp()) where owner_id=uid;
     -- The reservation counts until physically removed; 20 x 5 MiB also bounds storage at 100 MiB.
-    if (select count(*) from site_data.media_objects)>=20 then raise exception using errcode='P0001',message='media_storage_limit'; end if;
+    if (select count(*) from site_data.media_objects where owner_id=uid)>=20 then raise exception using errcode='P0001',message='media_storage_limit'; end if;
     insert into site_data.media_objects(owner_id) values(uid) returning * into m;
     return to_jsonb(m);
   end if;

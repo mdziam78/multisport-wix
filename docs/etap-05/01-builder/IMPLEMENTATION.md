@@ -17,7 +17,7 @@ Nowa addytywna migracja `20261227103912_builder_media.sql`: rozszerzenie kanonic
 
 Właściciel osobno zatwierdził utworzenie `multisport-wix-preview-media` w istniejącym R2 i rozliczenie według zużycia. Bucket utworzono 27.12.2026 10:51 UTC, Standard WEUR; `r2.dev enabled=false`, bez DNS i zmian Access/produkcji. Binding `OWNER_MEDIA`. [Cennik R2](https://developers.cloudflare.com/r2/pricing/) ma darmową pulę i opłaty powyżej niej; nie obiecywano zerowego rachunku konta.
 
-Upload ma ograniczony odczyt do 5 MiB, nagłówek wymiarów sprawdzany przed dekodowaniem do 20 MP, rzeczywisty dekoder JPEG/PNG/WebP i ponowne kodowanie do WebP bez EXIF/GPS. Odrzucane inne formaty i niezgodne MIME. `@cf-wasm/photon` 0.4.2 przypięty w lockfile; istniejący stos i pozostałe wersje zachowane. Zwolnienie obrazu w finally. Prywatne odpowiedzi no-store/nosniff, bez współdzielonego optymalizatora zdjęć.
+Upload ma ograniczony odczyt do 5 MiB, nagłówek wymiarów sprawdzany przed dekodowaniem do 20 MP i rzeczywisty dekoder JPEG/PNG/WebP. Z oryginalnego skompresowanego kontenera usuwane są EXIF/GPS, komentarze i inne prywatne metadane. Nie ma stratnej konwersji, utraty alfa ani inflacji rozmiaru do bezstratnego WebP. Odrzucane inne formaty, uszkodzony raster i niezgodne MIME. `@cf-wasm/photon` 0.4.2 przypięty w lockfile; istniejący stos i pozostałe wersje zachowane. Zwolnienie obrazu w finally. Prywatne odpowiedzi no-store/nosniff, bez współdzielonego optymalizatora zdjęć.
 
 Rezerwacje i limit 20 plików × maksymalnie 5 MiB oraz 10 prób/min są w PostgreSQL, serializowane blokadą właściciela. Rezerwacja liczy się do limitu przed odczytem body. R2 put musi zakończyć się przed `ready`. Nieudany upload usuwa obiekt i rezerwację; jeśli cleanup zawiedzie, rekord pending/deleting pozostaje liczony i widoczny do ponownego jawnego usunięcia. Zamiana tworzy nowy klucz; nie nadpisuje starego. Usuwanie blokuje referencje draftu i historii; fizyczne usunięcie następuje między delete a forget, z bezpiecznym ponowieniem. Bez automatycznego kasowania historii.
 
@@ -31,12 +31,17 @@ Zdolność serwerowa przygotowywana przez `scripts/prepare-media-capability.mjs`
 | LOCAL lint/typecheck | exit 0 dla pierwszej implementacji; końcowe kontrole jeszcze wymagane |
 | LOCAL OpenNext | nieudany: Windows EPERM przy symlink zewnętrznego Photon; nie PASS |
 | LOCAL izolowany Supabase | niewykonany: Docker nie jest zainstalowany; bez połączenia testów z hostowaną bazą |
+| LOCAL walidacja/model | 162 PASS po rozszerzeniu korpusu o błędne identyfikatory mediów |
+| LOCAL UI | 125 PASS na next dev; pierwsza próba z APP_ENV=preview: 123 PASS / 2 błędy Origin w Auth, zachowane zabezpieczenia |
+| LOCAL izolowany workerd | JPEG/PNG/WebP, syntetyczny EXIF/GPS, odrzucanie MIME/SVG/uszkodzonych danych oraz PNG 5000×4000 (20 MP) PASS |
 | Izolowane CI | oczekuje |
 | Hostowane API A/B/anon | niewykonane |
 | Prywatne hostowane UI | niewykonane |
 | Wdrożenie kreatora / runtime SHA | niewykonane |
 
 Sprawdzono aktualną dokumentację [Next data security](https://nextjs.org/docs/app/guides/data-security), [Supabase SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [changelog](https://supabase.com/changelog.md), [OpenNext](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/), [R2 binding](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/) i [Playwright assertions](https://playwright.dev/docs/test-assertions). Zastosowano skille Supabase, Workers best practices i Wrangler. Nie zmieniano frameworka lub zabezpieczeń dla uzyskania PASS.
+
+Historia pierwszych CI: `1230a73` dashboard pozytywny przed dołączeniem nowej integracji; pozostałe joby zatrzymane przez brak katalogu `.cloudflare` dla typegen, pgTAP zgłosił 6 chronionych tabel zamiast dawnych 3. Dodano tworzenie katalogu w skrypcie i rozszerzono asercje RLS o nowe tabele, bez osłabienia ochrony. `0349833` build/OpenNext/dry-run, Auth, landing, UI i model/RLS pozytywne; dashboard początkowo zablokowany zajętym portem 54322, ponowienie ujawniło błąd 21000 przy rzeczywistym uploadzie. Kolejne próby diagnozują reserve/finalize; nie uznano pełnego zestawu za PASS. Bez hostowanej migracji lub wdrożenia. Ponowny LOCAL OpenNext poza sandboxem również zatrzymał się na Windows EPERM symlink; nie zmieniano uprawnień systemu ani zależności narzędzi.
 
 ## Dostarczenie i rollback
 
