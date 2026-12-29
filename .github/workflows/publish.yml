@@ -2,7 +2,7 @@ name: Publication real accounts
 on:
   pull_request:
     branches: [main]
-    paths: ['src/features/publish/**','src/app/p/**','src/app/p-pro/**','src/app/app/api/publication/**','src/features/dashboard/**','src/features/sites/**','src/proxy.ts','supabase/**','tests/publish*','package*','worker.mjs','wrangler.jsonc','.github/workflows/publish.yml']
+    paths: ['src/features/publish/**','src/app/p/**','src/app/p-pro/**','src/app/api/media/**','src/app/app/api/publication/**','src/features/dashboard/**','src/features/sites/**','src/proxy.ts','supabase/**','tests/publish*','package*','worker.mjs','wrangler.jsonc','.github/workflows/publish.yml']
   workflow_dispatch:
 permissions:
   contents: read
