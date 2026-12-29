@@ -20,7 +20,9 @@ const capability=randomBytes(32).toString('base64url'),digest=createHash('sha256
 isolatedSql(`insert into site_data.media_capability(token_hash) values('${digest}');`);
 const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,MEDIA_CAPABILITY:capability,PUBLICATION_HOST_MODE:'isolated'};delete env.APP_ENV;
 execFileSync('npm',['run','build'],{stdio:'inherit',env});
-const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port','3000'],{stdio:['ignore','pipe','pipe'],env,detached:true});
+// Match the canonical local origin so Next treats its absolute rewrite as
+// internal. Host-header routing is still exercised with the real .test Host.
+const server=spawn('npm',['run','start','--','--hostname','localhost','--port','3000'],{stdio:['ignore','pipe','pipe'],env,detached:true});
 for(const stream of [server.stdout,server.stderr])stream.on('data',chunk=>{for(const line of String(chunk).split('\n'))if(/^MS-07-01 public-(?:proxy|page) [a-z0-9= ]+$/.test(line))console.log(line);});
 let browser;const contexts=[];let api=0,ui=0;
 const pass=(label)=>{api++;console.log('PASS publish isolated API: '+label);};

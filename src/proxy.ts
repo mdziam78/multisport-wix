@@ -13,7 +13,8 @@ export async function proxy(request: NextRequest) {
     // Rewrite transport may replace Host. Carry only the allowlisted original
     // authority; overwrite any client-supplied value on every public request.
     const requestHeaders=new Headers(request.headers);requestHeaders.set('x-ms-publication-host',host!);
-    const response=targetHost?NextResponse.rewrite(new URL(`/${route.variant==='pro'?'p-pro':'p'}/${route.slug}`,request.url),{request:{headers:requestHeaders}}):NextResponse.next({request:{headers:requestHeaders}});
+    const destination=new URL(`/${route.variant==='pro'?'p-pro':'p'}/${route.slug}`,request.url);
+    const response=targetHost?NextResponse.rewrite(destination,{request:{headers:requestHeaders}}):NextResponse.next({request:{headers:requestHeaders}});
     response.headers.set('Cache-Control','no-store');response.headers.set('X-Robots-Tag','noindex, nofollow');return response;
   }
   if(!(path==='/app'||path.startsWith('/app/'))&&!path.startsWith('/auth/')&&!['/logowanie','/rejestracja','/odzyskaj-haslo','/ustaw-haslo'].includes(path))return NextResponse.next();
