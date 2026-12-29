@@ -1,6 +1,7 @@
 # MS-03-03 — realizacja silnika i walidacji dokumentu
 
-Data: 23.12.2026. Wykonawca: Codex. Status: ZREALIZOWANE — do odbioru właściciela. Bez formalnego odbioru.
+Data realizacji: 23.12.2026. Wykonawca: Codex. Status: **Do poprawy — bez formalnego odbioru MS-03-03**.
+Aktualizacja 29.12.2026: [audyt R1–R7 i P0–P6 na aktualnym main](REVIEW.md) uwzględnia odebrane szablony i kreator. Poniższe wyniki i ograniczenia są historycznym raportem dostarczenia z 23.12; nie opisują braków obecnego produktu. Odmowa odbioru i PR #35 pozostają historią, a rekomendacja audytu wymaga decyzji właściciela. Bez implementacji poprawek.
 Kontrakt v1.0 zaakceptowany w rozmowie. [Karta Trello](https://trello.com/c/yKME5EPs).
 Gałąź `ms-03-03-page-engine`, [PR #33](https://github.com/mdziam78/multisport-wix/pull/33).
 Projekt dokumentacji #32 zastąpiony implementacją, bez zmiany zaakceptowanego zakresu.
@@ -93,3 +94,7 @@ Kod można wycofać do poprzedniego bezpiecznego renderera/wyłączyć trasy pod
 Aplikacja przedstawiona właścicielowi na rzeczywistym PREVIEW, obie karty Chrome pozostawione do odbioru. Bez ACCEPTANCE.md i statusu „Odebrane” przed decyzją właściciela. Kolejny kontrakt nie jest rozpoczęty. W stosunku do bazy `de762c5` diff chronionych plików landing, strony głównej, globalnego CSS i zasobów landing jest pusty.
 
 Dokumentacja sprawdzona przy realizacji: [Supabase pg_jsonschema](https://supabase.com/docs/guides/database/extensions/pg_jsonschema), [changelog](https://supabase.com/changelog), [Ajv standalone](https://ajv.js.org/standalone.html), [Next data security](https://nextjs.org/docs/app/guides/data-security), [OpenNext Cloudflare](https://opennext.js.org/cloudflare), [Playwright assertions](https://playwright.dev/docs/test-assertions).
+
+
+## Decyzja właściciela 29.12.2026 — MS-07-D09 C
+MS-03-03 odebrany technicznie w aktualnym zakresie, z zachowaniem wszystkich ograniczeń raportu i legacy reference/energy. Zob. [ACCEPTANCE.md](ACCEPTANCE.md) i [aktualny audyt](REVIEW.md). Wcześniejsze statusy w raporcie pozostają historią. Brakujące aktualne hostowane A/B/anon z mediami obowiązkowe w MS-07-01. Nie dopisano PASS, bez nowych testów, kodu lub wdrożenia.

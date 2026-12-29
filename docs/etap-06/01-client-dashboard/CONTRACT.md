@@ -93,3 +93,7 @@ Obowiązują AGENTS.md i Master Contract, z zakresem nawigacji doprecyzowanym pr
 - Gotowy dashboard działa na rzeczywistym PREVIEW i zostaje przedstawiony właścicielowi do odbioru.
 
 **Implementacja może rozpocząć się dopiero po wyraźnej akceptacji właściciela tego kontraktu. Kolejny kontrakt wymaga osobnej zgody.**
+
+
+## Doprecyzowanie właściciela — MS-07-D08 C, 29.12.2026
+Zakaz QR do prywatnego podglądu i technicznych katalogów pozostaje. W zatwierdzonym zakresie MS-07-01 dopuszczony jest oznaczony jako testowy QR wyłącznie do rzeczywiście aktywnej projekcji publikacji na chronionym PREVIEW (`/p/{slug}`, `/p-pro/{slug}`). Nie stanowi dowodu działania produkcyjnych domen ani zgody na produkcję. Produkcyjny QR tylko do rzeczywistego aktywnego publicznego adresu. Pozostałe warunki kontraktu bez zmian; cały MS-06-01 nadal nieodebrany.
