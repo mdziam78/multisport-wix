@@ -5,7 +5,7 @@ grant usage on schema site_data to ms_publication_gate,ms_publication_operator;
 
 create function site_data.slug_valid(s text) returns boolean language sql immutable security invoker set search_path='' as $$
  select s is not null and length(s) between 3 and 40 and s ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and s ~ '[a-z]' and s not like 'xn--%'
- and s <> all(array['app','api','auth','logowanie','rejestracja','odzyskaj-haslo','ustaw-haslo','page-engine','power','balance','elite','design-system','p','p-pro','www','multisport','admin','support','pomoc','kontakt','kontakty','cennik','szablony','mail','email','smtp','ftp','cdn','assets','static','media','status','preview','staging','test','localhost','autodiscover','wpad','robots','sitemap','favicon','publish-media'])
+ and s <> all(array['app','api','auth','logowanie','rejestracja','odzyskaj-haslo','ustaw-haslo','page-engine','power','balance','elite','design-system','p','p-pro','www','multisport','admin','support','pomoc','kontakt','kontakty','cennik','szablony','mail','email','smtp','ftp','cdn','assets','static','media','status','preview','staging','test','localhost','autodiscover','wpad','robots','sitemap','favicon','publish-media','images','page-engine-media'])
 $$;
 create table site_data.publication_addresses (
  site_id uuid primary key references site_data.sites(id) on delete restrict,

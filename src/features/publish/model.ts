@@ -1,4 +1,4 @@
-export const reservedSlugs = ['app','api','auth','logowanie','rejestracja','odzyskaj-haslo','ustaw-haslo','page-engine','power','balance','elite','design-system','p','p-pro','www','multisport','admin','support','pomoc','kontakt','kontakty','cennik','szablony','mail','email','smtp','ftp','cdn','assets','static','media','status','preview','staging','test','localhost','autodiscover','wpad','robots','sitemap','favicon','publish-media'];
+export const reservedSlugs = ['app','api','auth','logowanie','rejestracja','odzyskaj-haslo','ustaw-haslo','page-engine','power','balance','elite','design-system','p','p-pro','www','multisport','admin','support','pomoc','kontakt','kontakty','cennik','szablony','mail','email','smtp','ftp','cdn','assets','static','media','status','preview','staging','test','localhost','autodiscover','wpad','robots','sitemap','favicon','publish-media','images','page-engine-media'];
 export function validSlug(value: unknown): value is string {
   return typeof value==='string' && value.length>=3 && value.length<=40 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && /[a-z]/.test(value) && !value.startsWith('xn--') && !reservedSlugs.includes(value);
 }
