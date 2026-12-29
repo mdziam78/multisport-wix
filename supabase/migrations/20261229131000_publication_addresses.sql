@@ -37,7 +37,7 @@ create function site_data.campaign_valid(c jsonb) returns boolean language sql i
  and (select bool_and(jsonb_typeof(value)='string') from jsonb_each(c))
  and c->>'graphic'='multisport-mark'
  and length(btrim(c->>'heading')) between 1 and 120 and length(btrim(c->>'description')) between 1 and 500 and length(btrim(c->>'cta')) between 1 and 60
- and (c->>'heading'||c->>'description'||c->>'cta') !~ '[<>[:cntrl:]]'
+ and ((c->>'heading')||(c->>'description')||(c->>'cta')) !~ '[<>[:cntrl:]]'
  and length(c->>'url') <= 2048
  and c->>'url' ~ '^https://(www\.)?(multisport|fitguru|venoos)\.pl(/[A-Za-z0-9._~!$&''()*+,;=:@/-]*)?$', false)
 $$;
@@ -137,10 +137,10 @@ end $$;
 alter function site_data.publish(uuid,bigint) rename to publish_snapshot;
 alter function site_data.withdraw(uuid,uuid) rename to withdraw_snapshot;
 revoke all on function site_data.publish_snapshot(uuid,bigint),site_data.withdraw_snapshot(uuid,uuid) from public,anon,authenticated,service_role;
-create function site_data.publish(uuid,bigint) returns jsonb language plpgsql security invoker set search_path='' as $$
-begin raise exception using errcode='22023',message='publication_state_required';end $$;
-create function site_data.withdraw(uuid,uuid) returns jsonb language plpgsql security invoker set search_path='' as $$
-begin raise exception using errcode='22023',message='publication_state_required';end $$;
+create function site_data.publish(p_site_id uuid,p_expected_revision bigint) returns jsonb language plpgsql security definer set search_path='' as $$
+begin perform site_data.require_owner();if not exists(select 1 from site_data.sites where id=p_site_id) then raise exception using errcode='P0002',message='site_not_found';end if;raise exception using errcode='22023',message='publication_state_required';end $$;
+create function site_data.withdraw(p_site_id uuid,p_expected_publication_id uuid) returns jsonb language plpgsql security definer set search_path='' as $$
+begin perform site_data.require_owner();if not exists(select 1 from site_data.sites where id=p_site_id) then raise exception using errcode='P0002',message='site_not_found';end if;raise exception using errcode='22023',message='publication_state_required';end $$;
 
 create function site_data.commercial_document(p jsonb,v text) returns boolean language sql stable security invoker set search_path='' as $$
  select coalesce(site_data.page_valid(p,'published') and p->'appearance'->>'variant' in ('power','balance','elite')
@@ -237,6 +237,8 @@ grant ms_site_owner,ms_site_reader,ms_publication_gate,ms_publication_operator t
 grant create on schema site_data to ms_site_owner,ms_site_reader,ms_publication_gate,ms_publication_operator;
 alter function site_data.publication_allowed(uuid) owner to ms_publication_gate;
 alter function site_data.publication_status() owner to ms_site_owner;
+alter function site_data.publish(uuid,bigint) owner to ms_site_owner;
+alter function site_data.withdraw(uuid,uuid) owner to ms_site_owner;
 alter function site_data.publication_command(text,bigint,bigint,bigint,uuid,text,text,uuid) owner to ms_site_owner;
 alter function site_data.publication_resolve(text) owner to ms_site_reader;
 alter function site_data.publication_campaign(text) owner to ms_site_reader;

@@ -4,7 +4,7 @@ begin;
 -- Local fixture capability for SET ROLE tests only, rolled back at the end.
 grant ms_site_owner to current_user with set true;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(32);
+select extensions.plan(33);
 select extensions.ok(site_data.page_valid(jsonb_set((select payload from site_data.site_publications
   where payload->>'schemaVersion'='1' limit 1),'{pricing}',
   '[{"serviceIndex":0.0,"amount":0,"currency":"PLN"}]'::jsonb),'published'),
@@ -14,7 +14,7 @@ select extensions.ok((select reloptions @> array['security_invoker=true','securi
   from pg_class where oid='site_data.current_owner_identity'::regclass),'identity view preserves invoker RLS and barrier');
 select extensions.ok(has_function_privilege('ms_site_owner','auth.uid()','EXECUTE'),'official current identity helper remains callable by stored view');
 select extensions.is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
-  where n.nspname='site_data' and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity),6::bigint,'all product tables including media force RLS');
+  where n.nspname='site_data' and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity),11::bigint,'all product tables including media, publication and campaigns force RLS');
 select extensions.is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='site_data' and c.relkind='r' and not(c.relrowsecurity and c.relforcerowsecurity)),0::bigint,'no unprotected product table');
 select extensions.ok(not has_table_privilege('authenticated','site_data.media_objects','INSERT'),'client cannot insert ready media');
 select extensions.ok(not has_table_privilege('authenticated','site_data.media_capability','SELECT'),'client cannot read server capability digest');
@@ -22,6 +22,7 @@ select extensions.ok(not has_function_privilege('anon','public.media_mutate(text
 select extensions.ok(not has_function_privilege('anon','public.builder_save(bigint,jsonb)','EXECUTE'),'anon cannot create/save through builder');
 select extensions.is((select count(*) from pg_roles where rolname in ('ms_site_owner','ms_site_reader')
   and not rolcanlogin and not rolsuper and not rolbypassrls),2::bigint,'non-login capability roles never bypass RLS');
+select extensions.is((select count(*) from pg_roles where rolname in ('ms_publication_gate','ms_publication_operator') and not rolcanlogin and not rolsuper and not rolbypassrls),2::bigint,'new publication roles never bypass RLS');
 select extensions.ok(not pg_has_role('authenticated','ms_site_owner','MEMBER'),'API role cannot assume writer');
 select extensions.ok(not pg_has_role('anon','ms_site_reader','MEMBER'),'anon cannot assume reader');
 select extensions.ok(not has_table_privilege('authenticated','site_data.sites','SELECT'),'no raw owner table read');
@@ -67,7 +68,7 @@ set local role authenticated;
 select public.site_save_draft(current_setting('sites_test.a')::uuid,
   (public.site_get()->'draft'->>'revision')::bigint,1,(public.site_get()->'draft'->'payload'));
 do $$ begin
-  perform public.site_publish(current_setting('sites_test.a')::uuid,(public.site_get()->'draft'->>'revision')::bigint);
+  perform public.publication_command('publish',(public.publication_status()->>'epoch')::bigint,(public.site_get()->'draft'->>'revision')::bigint,(public.publication_status()->>'licenseVersion')::bigint,gen_random_uuid(),'free',null,(public.site_get()->'site'->>'active_publication_id')::uuid);
   perform set_config('sites_test.error','none',true);
 exception when others then
   perform set_config('sites_test.error',sqlstate || ':' || sqlerrm,true);

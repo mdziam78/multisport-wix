@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {chromium,expect} from '@playwright/test';
 import {createServerClient} from '@supabase/ssr';
+import {cycleRpc,prepareAddress} from './publish-support.mjs';
 
 export async function runPowerBrowser(a,b,{origin,url,key,empty=false}) {
   const browser=await chromium.launch(), contexts=[];
-  const rpc=async(sdk,name,args={})=>{const r=await sdk.rpc(name,args);assert.ok(!r.error,`POWER browser RPC ${name} failed`);return r.data;};
+  const rpc=async(sdk,name,args={})=>{const r=await cycleRpc(sdk,name,args);assert.ok(!r.error,`POWER browser RPC ${name} failed`);return r.data;};
   async function context(sdk,options={}) {
     const jar=new Map(),ssr=createServerClient(url,key,{cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(c=>jar.set(c.name,c.value))}});
     const {data:{session}}=await sdk.auth.getSession();assert.ok(session);
@@ -45,7 +46,8 @@ export async function runPowerBrowser(a,b,{origin,url,key,empty=false}) {
       assert.deepEqual(await rpc(a,'site_current_publication',{p_site_id:before.site.id}),publication);count++;
     }
     await preview.goto(origin+'/app/podglad?source=published');
-    await expect(preview.locator('[data-template="power"]')).toHaveCount(0);count++;
+    if(publication?.payload.appearance.variant==='power')await expect(preview.locator('[data-template="power"]')).toHaveAttribute('data-palette',publication.payload.appearance.color);
+    else await expect(preview.locator('[data-template="power"]')).toHaveCount(0);count++;
     // Stale genuine browser form must not overwrite a newer appearance.
     const second=await ca.newPage();await second.goto(origin+'/app');
     await second.getByLabel('Limonka',{exact:true}).check();await second.getByRole('button',{name:'Zapisz wygląd',exact:true}).click();
@@ -71,6 +73,7 @@ export async function runPowerBrowser(a,b,{origin,url,key,empty=false}) {
     assert.deepEqual(await rpc(b,'site_get'),other);assert.deepEqual(await rpc(a,'site_get'),newer);count++;
     // Persisted POWER document is publishable through the existing explicit
     // operation; switching its palette afterward leaves that snapshot intact.
+    await prepareAddress(a);
     const snapshot=await rpc(a,'site_publish',{p_site_id:before.site.id,p_expected_revision:newer.draft.revision});
     await second.reload();await second.getByLabel('Fiolet',{exact:true}).check();await second.getByRole('button',{name:'Zapisz wygląd',exact:true}).click();
     await expect(second.getByText('Zapisany wygląd: POWER · Fiolet',{exact:true})).toBeVisible();

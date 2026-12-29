@@ -9,6 +9,7 @@ import {runBalanceBrowser} from './balance-browser.mjs';
 import {runEliteBrowser} from './elite-browser.mjs';
 import {runBuilderBrowser} from './builder-browser.mjs';
 import {randomBytes,createHash} from 'node:crypto';
+import {isolatedSql} from './publish-support.mjs';
 
 // Dedicated clean CLI stack only. Never load .env.local or hosted passwords.
 const status=JSON.parse(execFileSync('npx',['--yes','supabase@3.1.0','status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
@@ -73,7 +74,8 @@ try {
       assert.equal((await serverClient.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token})).error,null);
       const result=await serverClient.rpc('media_mutate',{p_op:'reserve'});assert.ok(!result.error,'Server pending reservation fixture failed');return result.data.id;
     };
-    try {await runBuilderBrowser(builderA,builderB,{origin,url,key,secondaryOrigin:'http://localhost:3001',seedPending});}
+    const grantPro=async sdk=>{process.env.PUBLICATION_ISOLATED='1';const id=(await sdk.auth.getUser()).data.user.id;assert.match(id,/^[a-f0-9-]{36}$/);isolatedSql(`select site_data.operator_entitlement('${id}','pro',null,'Controlled builder regression fixture','controlled_test');`);};
+    try {await runBuilderBrowser(builderA,builderB,{origin,url,key,secondaryOrigin:'http://localhost:3001',seedPending,grantPro});}
     finally {await builderA.auth.signOut({scope:'local'});await builderB.auth.signOut({scope:'local'});}
   }
   finally {await a.auth.signOut({scope:'local'});await b.auth.signOut({scope:'local'});}

@@ -37,3 +37,19 @@ export async function command(sdk,op,{variant,slug,revision,requestId,publicatio
   return sdk.rpc('publication_command',{p_op:op,p_expected_state:epoch??state.epoch,p_expected_license:licenseVersion??state.licenseVersion,p_expected_revision:revision??owned.draft.revision,p_request:requestId??crypto.randomUUID(),p_variant:variant??state.variant,...(slug!==undefined?{p_slug:slug}:{}),p_expected_publication:publicationId===undefined?(state.publication?.id??null):publicationId});
 }
 export async function successfulCommand(sdk,op,options){const r=await command(sdk,op,options);assert.equal(r.error?.code??null,null,`Command ${op} failed (${r.error?.code??'unknown'})`);assert.equal(r.data?.error,undefined,`Command ${op} rejected`);return r.data;}
+
+// Test fixtures explicitly satisfy the NEW publication contract. No runtime
+// endpoint is mocked and no permission is fabricated by these helpers.
+export async function ownedFixture(context,origin,payload){const id=await uploadSynthetic(context,origin);return {...structuredClone(payload),hero:{asset:'media:'+id,alt:payload.hero.alt},appearance:payload.appearance.variant==='reference'?{variant:'power',color:'lime'}:payload.appearance};}
+export async function prepareAddress(sdk){const state=await rpc(sdk,'publication_status');if(!state.slug)await successfulCommand(sdk,'reserve',{slug:'regression-'+crypto.randomUUID().slice(0,12)});}
+const requests=new WeakMap();
+export async function cycleRpc(sdk,name,args={}){
+  if(!['site_publish','site_withdraw'].includes(name))return sdk.rpc(name,args);
+  const owned=await sdk.rpc('site_get');if(owned.error||owned.data?.site.id!==args.p_site_id)return sdk.rpc(name,args);
+  const stateResult=await sdk.rpc('publication_status');if(stateResult.error)return stateResult;const state=stateResult.data;
+  const op=name==='site_publish'?'publish':'withdraw';
+  const fingerprint=JSON.stringify([op,args,state.epoch,state.licenseVersion]);let jar=requests.get(sdk);if(!jar){jar=new Map();requests.set(sdk,jar);}if(!jar.has(fingerprint))jar.set(fingerprint,crypto.randomUUID());
+  const result=await sdk.rpc('publication_command',{p_op:op,p_expected_state:state.epoch,p_expected_license:state.licenseVersion,p_expected_revision:args.p_expected_revision??owned.data.draft.revision,p_request:jar.get(fingerprint),p_variant:state.tier==='pro'?'pro':'free',p_expected_publication:op==='withdraw'?(state.publication?args.p_expected_publication_id:null):(state.publication?.id??null)});
+  if(result.error||result.data?.error)return result;
+  return {data:op==='publish'?result.data.publication:(await sdk.rpc('site_get')).data.site,error:null};
+}

@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { runSiteSuite } from "./sites-api.mjs";
 import { runPageCorpus } from './page-api.mjs';
 import { runPrivatePageBrowser } from './page-browser.mjs';
+import {chromium} from '@playwright/test';
+import {authenticatedContext,uploadSynthetic,isolatedSql} from './publish-support.mjs';
 
 // Only an isolated CLI stack. Never load .env.local or use hosted credentials.
 const origin="http://127.0.0.1:54321";
@@ -46,8 +48,10 @@ try{
   const anon=createClient(origin,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const browserOptions={origin:process.env.PAGE_BROWSER_ORIGIN,url:origin,key};
   await runPrivatePageBrowser(a,b,{...browserOptions,phase:'empty'});
-  const result=await runSiteSuite(a,b,anon);
-  await runPageCorpus(a,anon);
+  const browser=await chromium.launch();let heroAsset;
+  try{const c=await authenticatedContext(browser,a,{url:origin,key,origin:process.env.PAGE_BROWSER_ORIGIN});try{heroAsset='media:'+await uploadSynthetic(c,process.env.PAGE_BROWSER_ORIGIN);}finally{await c.close();}}finally{await browser.close();}
+  const result=await runSiteSuite(a,b,anon,{heroAsset});
+  await runPageCorpus(a,anon,{validatePublished:payload=>isolatedSql(`select site_data.page_valid('${JSON.stringify(payload).replaceAll("'","''")}'::jsonb,'published');`)==='t'});
   await runPrivatePageBrowser(a,b,browserOptions);
   console.log(`Sites isolated API: ${result.count} groups passed (real Auth, email and PostgreSQL)`);
   await a.auth.signOut({scope:"local"}); await b.auth.signOut({scope:"local"});

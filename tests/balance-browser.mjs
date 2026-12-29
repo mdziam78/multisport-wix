@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import {chromium,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {createServerClient} from '@supabase/ssr';
+import {cycleRpc,prepareAddress} from './publish-support.mjs';
 
 // Real confirmed owner sessions from the isolated Auth flow. No token minting.
 export async function runBalanceBrowser(a,b,{origin,url,key}) {
   const browser=await chromium.launch(), contexts=[];
-  const rpc=async(sdk,name,args={})=>{const r=await sdk.rpc(name,args);assert.ok(!r.error,`BALANCE RPC ${name} failed`);return r.data;};
+  const rpc=async(sdk,name,args={})=>{const r=await cycleRpc(sdk,name,args);assert.ok(!r.error,`BALANCE RPC ${name} failed`);return r.data;};
   async function context(sdk,options={}) {
     const jar=new Map(),ssr=createServerClient(url,key,{cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(c=>jar.set(c.name,c.value))}});
     const {data:{session}}=await sdk.auth.getSession();assert.ok(session);
@@ -75,6 +76,7 @@ export async function runBalanceBrowser(a,b,{origin,url,key}) {
     const denied=await native.request.post(origin+'/app',{headers:{origin:'https://untrusted.invalid'},multipart:{...hidden,variant:'balance',color:'sage',revision:String(other.draft.revision)}});
     assert.equal(denied.status(),500);assert.deepEqual(await rpc(b,'site_get'),other);assert.deepEqual(await rpc(a,'site_get'),newer);count++;
     // Explicit existing API publication, followed by the real return to POWER.
+    await prepareAddress(a);
     const snapshot=await rpc(a,'site_publish',{p_site_id:before.site.id,p_expected_revision:newer.draft.revision});
     await second.reload();await second.getByLabel('Szablon',{exact:true}).selectOption('power');
     await expect(second.getByLabel('Limonka',{exact:true})).toBeChecked();

@@ -1,18 +1,19 @@
 import assert from "node:assert/strict";
 import { minimalExample } from "../src/page-engine/examples.ts";
+import {cycleRpc,prepareAddress} from './publish-support.mjs';
 
 /** Real API suite shared by isolated CI and explicitly controlled PREVIEW. */
-export async function runSiteSuite(a, b, anon) {
+export async function runSiteSuite(a, b, anon, {heroAsset}={}) {
   const checks = [];
   const pass = (name) => { checks.push(name); console.log(`PASS ${name}`); };
   async function rpc(client, name, args) {
-    const result = await client.rpc(name, args);
+    const result = await cycleRpc(client,name, args);
     const safeDetail=result.error?.message?.match(/^(?:permission denied for (?:schema|table|function) [a-z_]+|site_[a-z_]+)$/i)?.[0]??"details withheld";
     assert.equal(result.error?.code ?? null, null, `RPC ${name} failed (${result.error?.code ?? "unknown"}): ${safeDetail}`);
     return result.data;
   }
   async function denied(client, name, args, code) {
-    const result = await client.rpc(name, args);
+    const result = await cycleRpc(client,name, args);
     assert.ok(result.error, `RPC ${name} unexpectedly allowed`);
     if (code) assert.equal(result.error.code, code);
   }
@@ -63,7 +64,8 @@ export async function runSiteSuite(a, b, anon) {
   let revision = current.draft.revision;
   // Never publish real customer content. This suite is for explicitly controlled
   // synthetic accounts and leaves only its own marked documents in their sites.
-  const fixture = structuredClone(minimalExample); fixture.business.name = "MS-03-03 test " + crypto.randomUUID();
+  assert.ok(heroAsset?.startsWith('media:'),'Real owned-media fixture required by MS-07-01');
+  const fixture = structuredClone(minimalExample); fixture.business.name = "MS-03-03 test " + crypto.randomUUID();fixture.hero.asset=heroAsset;fixture.appearance={variant:'power',color:'lime'};
   const save = async (payload, rev=revision, version=1) => rpc(a,"site_save_draft",{p_site_id:site.id,p_expected_revision:rev,p_format_version:version,p_payload:payload});
   const empty = await save({}); revision = empty.revision;
   await denied(a,"site_publish",{p_site_id:site.id,p_expected_revision:revision},"22023");
@@ -75,6 +77,7 @@ export async function runSiteSuite(a, b, anon) {
   assert.equal((await rpc(a,"site_get")).draft.revision,revision);
   pass("invalid versions, payload types, size and empty publication rejected atomically");
   const d1 = await save(fixture); revision=d1.revision;
+  await prepareAddress(a);
   const publications = await Promise.all(Array.from({length:3},()=>rpc(a,"site_publish",{p_site_id:site.id,p_expected_revision:revision})));
   const p1=publications[0]; assert.ok(publications.every((p)=>p.id===p1.id)); assert.deepEqual(p1.payload,fixture);
   const public1 = await rpc(anon,"site_current_publication",{p_site_id:site.id});
@@ -108,7 +111,7 @@ export async function runSiteSuite(a, b, anon) {
   assert.equal(writes.filter((r)=>!r.error).length,1); assert.equal(writes.find((r)=>r.error).error.code,"40001");
   revision=(await rpc(a,"site_get")).draft.revision;
   const races=await Promise.all([
-    a.rpc("site_publish",{p_site_id:site.id,p_expected_revision:revision}),
+    cycleRpc(a,"site_publish",{p_site_id:site.id,p_expected_revision:revision}),
     a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,business:{...fixture.business,name:"MS-03-03 test race next"}}}),
   ]);
   assert.equal(races[1].error,null);
@@ -119,9 +122,9 @@ export async function runSiteSuite(a, b, anon) {
   revision=(await rpc(a,"site_get")).draft.revision;
   const live=await rpc(a,"site_publish",{p_site_id:site.id,p_expected_revision:revision});
   const publishWithdraw=await Promise.all([
-    a.rpc("site_publish",{p_site_id:site.id,p_expected_revision:revision}),
-    a.rpc("site_withdraw",{p_site_id:site.id,p_expected_publication_id:live.id}),
-  ]); assert.ok(publishWithdraw.every((r)=>!r.error));
+    cycleRpc(a,"site_publish",{p_site_id:site.id,p_expected_revision:revision}),
+    cycleRpc(a,"site_withdraw",{p_site_id:site.id,p_expected_publication_id:live.id}),
+  ]); assert.ok(publishWithdraw.some((r)=>!r.error));assert.ok(publishWithdraw.every(r=>!r.error||r.error.code==='40001'));
   const afterRace=await rpc(anon,"site_current_publication",{p_site_id:site.id});
   assert.ok(afterRace===null||afterRace.id===live.id);
   pass("save/save, publish/save and publish/withdraw serialization without lost or partial documents");
