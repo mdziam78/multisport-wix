@@ -1,11 +1,23 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
+import {publicationRoute} from '@/features/publish/model';
 
 export async function proxy(request: NextRequest) {
+  const path=request.nextUrl.pathname,host=request.headers.get('host');
+  const isolated=process.env.APP_ENV!=='preview'&&process.env.PUBLICATION_HOST_MODE==='isolated';
+  const targetHost=isolated&&host?.endsWith('.multisport.test');
+  if(path.startsWith('/p/')||path.startsWith('/p-pro/')||targetHost){
+    const route=publicationRoute(host,path,process.env.APP_ENV,isolated);
+    if(!route||request.headers.has('forwarded')||(request.headers.has('x-forwarded-host')&&request.headers.get('x-forwarded-host')!==host))return new NextResponse('Nie znaleziono strony.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
+    const response=targetHost?NextResponse.rewrite(new URL(`/${route.variant==='pro'?'p-pro':'p'}/${route.slug}`,request.url)):NextResponse.next();
+    response.headers.set('Cache-Control','no-store');response.headers.set('X-Robots-Tag','noindex, nofollow');return response;
+  }
+  if(!path.startsWith('/app')&&!path.startsWith('/auth/')&&!['/logowanie','/rejestracja','/odzyskaj-haslo','/ustaw-haslo'].includes(path))return NextResponse.next();
   return updateSession(request);
 }
 
-// Landing is intentionally excluded: no cookies, refresh or layout changes there.
+// Non-Auth surfaces never call updateSession: no cookies/refresh on landing or
+// publications. Root matching enables target-host routing only in isolated tests.
 export const config = {
-  matcher: ["/app/:path*", "/logowanie", "/rejestracja", "/odzyskaj-haslo", "/ustaw-haslo", "/auth/:path*"],
+  matcher: ["/app/:path*", "/logowanie", "/rejestracja", "/odzyskaj-haslo", "/ustaw-haslo", "/auth/:path*",'/p/:path*','/p-pro/:path*','/:slug','/'],
 };

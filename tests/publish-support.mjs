@@ -34,7 +34,8 @@ export async function uploadSynthetic(context,origin){
 export async function rpc(sdk,name,args={}){const r=await sdk.rpc(name,args);assert.equal(r.error?.code??null,null,`Publication RPC ${name} failed (${r.error?.code??'unknown'})`);return r.data;}
 export async function command(sdk,op,{variant,slug,revision,requestId,publicationId,epoch,licenseVersion}={}){
   const state=await rpc(sdk,'publication_status'),owned=await rpc(sdk,'site_get');
-  return sdk.rpc('publication_command',{p_op:op,p_expected_state:epoch??state.epoch,p_expected_license:licenseVersion??state.licenseVersion,p_expected_revision:revision??owned.draft.revision,p_request:requestId??crypto.randomUUID(),p_variant:variant??state.variant,...(slug!==undefined?{p_slug:slug}:{}),p_expected_publication:publicationId===undefined?(state.publication?.id??null):publicationId});
+  const result=await sdk.rpc('publication_command',{p_op:op,p_expected_state:epoch??state.epoch,p_expected_license:licenseVersion??state.licenseVersion,p_expected_revision:revision??owned.draft.revision,p_request:requestId??crypto.randomUUID(),p_variant:variant??state.variant,...(slug!==undefined?{p_slug:slug}:{}),p_expected_publication:publicationId===undefined?(state.publication?.id??null):publicationId});
+  if(result.error&&/^permission denied for (?:schema|table|function) [a-z_]+$/.test(result.error.message))console.error('MS-07-01 '+result.error.message);return result;
 }
 export async function successfulCommand(sdk,op,options){const r=await command(sdk,op,options);assert.equal(r.error?.code??null,null,`Command ${op} failed (${r.error?.code??'unknown'})`);assert.equal(r.data?.error,undefined,`Command ${op} rejected`);return r.data;}
 

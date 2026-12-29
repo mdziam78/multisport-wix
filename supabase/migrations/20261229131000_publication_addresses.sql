@@ -35,8 +35,9 @@ create function site_data.campaign_valid(c jsonb) returns boolean language sql i
  select coalesce(jsonb_typeof(c)='object' and c-ARRAY['graphic','heading','description','cta','url'] = '{}'::jsonb
  and c ?& ARRAY['graphic','heading','description','cta','url']
  and (select bool_and(jsonb_typeof(value)='string') from jsonb_each(c))
- and c->>'graphic'='multisport-mark'
+ and c->>'graphic' in ('multisport-mark','demo-gym-v1')
  and length(btrim(c->>'heading')) between 1 and 120 and length(btrim(c->>'description')) between 1 and 500 and length(btrim(c->>'cta')) between 1 and 60
+ and length(c->>'heading')<=120 and length(c->>'description')<=500 and length(c->>'cta')<=60
  and ((c->>'heading')||(c->>'description')||(c->>'cta')) !~ '[<>[:cntrl:]]'
  and length(c->>'url') <= 2048
  and c->>'url' ~ '^https://(www\.)?(multisport|fitguru|venoos)\.pl(/[A-Za-z0-9._~!$&''()*+,;=:@/-]*)?$', false)
@@ -101,6 +102,9 @@ begin
  return new;
 end $$;
 create trigger entitlement_audit after insert or update on site_data.publication_entitlements for each row execute function site_data.publication_audit_change();
+create function site_data.initialize_publication_entitlement() returns trigger language plpgsql security invoker set search_path='' as $$
+begin insert into site_data.publication_entitlements(site_id,owner_id) values(new.id,new.owner_id);return new;end $$;
+create trigger site_default_entitlement after insert on site_data.sites for each row execute function site_data.initialize_publication_entitlement();
 create trigger campaign_audit after insert or update on site_data.publication_campaigns for each row execute function site_data.publication_audit_change();
 create trigger publication_audit_immutable before update or delete on site_data.publication_audit for each row execute function site_data.guard_publication();
 
@@ -157,7 +161,9 @@ begin
  if not found then raise exception using errcode='P0002',message='site_not_found';end if;
  insert into site_data.publication_entitlements(site_id,owner_id) values(s.id,s.owner_id) on conflict do nothing;
  insert into site_data.publication_addresses(site_id,owner_id) values(s.id,s.owner_id) on conflict do nothing;
- select * into e from site_data.publication_entitlements where site_id=s.id for update;
+ -- All entitlement writes take the same site lock first. The owner needs
+ -- SELECT only, never UPDATE authority over its own premium entitlement.
+ select * into e from site_data.publication_entitlements where site_id=s.id;
  select * into a from site_data.publication_addresses where site_id=s.id for update;
  command:=jsonb_build_array(p_op,p_expected_state,p_expected_revision,p_expected_license,p_variant,p_slug,p_expected_publication);
  if a.last_request=p_request then
@@ -247,12 +253,12 @@ alter function site_data.operator_entitlement(uuid,text,timestamptz,text,text) o
 alter function site_data.operator_campaign(uuid,boolean,jsonb,text) owner to ms_publication_operator;
 revoke create on schema site_data from ms_site_owner,ms_site_reader,ms_publication_gate,ms_publication_operator;
 grant ms_site_owner,ms_site_reader,ms_publication_gate,ms_publication_operator to current_user with set false;
-revoke all on function site_data.slug_valid(text),site_data.campaign_valid(jsonb),site_data.address_guard(),site_data.publication_audit_change(),
+revoke all on function site_data.slug_valid(text),site_data.campaign_valid(jsonb),site_data.address_guard(),site_data.publication_audit_change(),site_data.initialize_publication_entitlement(),
  site_data.publication_allowed(uuid),site_data.publication_status(),site_data.publication_command(text,bigint,bigint,bigint,uuid,text,text,uuid),
  site_data.commercial_document(jsonb,text),site_data.publication_resolve(text),site_data.publication_campaign(text),
  site_data.operator_entitlement(uuid,text,timestamptz,text,text),site_data.operator_campaign(uuid,boolean,jsonb,text),site_data.publish(uuid,bigint),site_data.withdraw(uuid,uuid)
  from public,anon,authenticated,service_role;
-grant execute on function site_data.slug_valid(text),site_data.address_guard(),site_data.commercial_document(jsonb,text),site_data.publish_snapshot(uuid,bigint),site_data.withdraw_snapshot(uuid,uuid) to ms_site_owner;
+grant execute on function site_data.slug_valid(text),site_data.address_guard(),site_data.commercial_document(jsonb,text),site_data.publish_snapshot(uuid,bigint),site_data.withdraw_snapshot(uuid,uuid),site_data.initialize_publication_entitlement() to ms_site_owner;
 grant execute on function site_data.campaign_valid(jsonb),site_data.publication_audit_change() to ms_publication_operator;
 grant execute on function site_data.publication_allowed(uuid) to ms_site_owner,ms_site_reader;
 grant execute on function site_data.publication_status(),site_data.publication_command(text,bigint,bigint,bigint,uuid,text,text,uuid),site_data.publish(uuid,bigint),site_data.withdraw(uuid,uuid) to authenticated;

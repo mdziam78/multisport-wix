@@ -17,7 +17,7 @@ const key=stack.PUBLISHABLE_KEY??stack.ANON_KEY??stack.publishable_key??stack.an
 assert.ok(key);const url='http://127.0.0.1:54321',origin='http://localhost:3000';
 const capability=randomBytes(32).toString('base64url'),digest=createHash('sha256').update(capability).digest('hex');
 isolatedSql(`insert into site_data.media_capability(token_hash) values('${digest}');`);
-const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,MEDIA_CAPABILITY:capability};delete env.APP_ENV;
+const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,MEDIA_CAPABILITY:capability,PUBLICATION_HOST_MODE:'isolated'};delete env.APP_ENV;
 execFileSync('npm',['run','build'],{stdio:'inherit',env});
 const server=spawn('npm',['run','start','--','--hostname','127.0.0.1','--port','3000'],{stdio:'ignore',env,detached:true});
 let browser;const contexts=[];let api=0,ui=0;
@@ -47,6 +47,8 @@ try{
   await pa.reload();await pa.getByRole('button',{name:'Opublikuj',exact:true}).click();await expect(pa.getByRole('region',{name:'Adres i kod QR'})).toBeVisible();ui++;
   let state=await rpc(a,'publication_status');assert.ok(state.locked&&state.available);const originalPublication=state.publication;
   await pn.goto(origin+'/p/'+slugA);await expect(pn.getByRole('heading',{name:docA.business.name,exact:true})).toBeVisible();await expect(pn.getByRole('region',{name:'Reklama'})).toBeVisible();await expect(pn.locator('img').first()).toHaveJSProperty('naturalWidth',64);assert.ok((await cn.request.get(origin+'/p/'+slugA)).headers()['cache-control'].includes('no-store'));ui++;
+  const hostFree=await cn.request.get(origin+'/'+slugA,{headers:{host:'www.multisport.test'}});assert.equal(hostFree.status(),200);assert.ok((await hostFree.text()).includes('http://www.multisport.test/'+slugA));
+  for(const headers of [{host:'evil.invalid'},{'x-forwarded-host':'evil.invalid'},{forwarded:'host=evil.invalid'}])assert.equal((await cn.request.get(origin+'/p/'+slugA,{headers})).status(),404);pass('actual isolated Host routing and poisoned header rejection, without DNS');
   const publicMedia=`/api/media/current/${siteA.id}/${mediaA}`;assert.equal((await cn.request.get(origin+publicMedia)).status(),200);assert.equal((await cn.request.get(origin+'/app/api/media/'+mediaA)).status(),401);assert.equal((await cb.request.get(origin+'/app/api/media/'+mediaA)).status(),404);pass('anonymous projection reads only active media; owner media remain isolated');
   for(const variant of ['free','pro']){
     if(variant==='pro')break;
@@ -62,6 +64,7 @@ try{
   assert.equal((await rpc(a,'publication_status')).variant,'free');assert.ok((await cn.request.get(origin+'/p/'+slugA)).ok());
   await successfulCommand(a,'variant',{variant:'pro'});assert.equal((await rpc(a,'publication_status')).publication.id,originalPublication.id);
   const redirect=await cn.request.get(origin+'/p/'+slugA,{maxRedirects:0});assert.equal(redirect.status(),308);assert.equal(redirect.headers().location,origin+'/p-pro/'+slugA);await pn.goto(origin+'/p-pro/'+slugA);await expect(pn.getByRole('region',{name:'Reklama'})).toHaveCount(0);assert.equal(await pn.locator('a[href="https://www.multisport.pl/"]').count(),0);pass('grant does not switch automatically; explicit PRO preserves snapshot and FREE redirects');
+  const hostPro=await cn.request.get(origin+'/',{headers:{host:slugA+'.multisport.test'}});assert.equal(hostPro.status(),200);assert.ok((await hostPro.text()).includes('http://'+slugA+'.multisport.test/'));pass('real isolated PRO Host resolves only the active PRO snapshot');
   isolatedSql(`select site_data.operator_entitlement('${ownerA}','free',null,'Controlled isolated revoke','controlled_test');`);assert.equal((await cn.request.get(origin+'/p-pro/'+slugA)).status(),404);assert.equal((await cn.request.get(origin+publicMedia)).status(),404);assert.equal(await rpc(anon,'site_current_publication',{p_site_id:siteA.id}),null);await pa.reload();await expect(pa.getByRole('heading',{name:'Nie udało się odczytać strony'})).toHaveCount(0);pass('revoke closes PRO HTML, media and old raw projection without losing private history');
   isolatedSql(`select site_data.operator_entitlement('${ownerA}','pro',null,'Controlled isolated regrant','controlled_test');`);assert.equal((await cn.request.get(origin+'/p-pro/'+slugA)).status(),404);pass('regrant cannot resurrect the old PRO activation');
   await successfulCommand(a,'publish',{variant:'pro'});
