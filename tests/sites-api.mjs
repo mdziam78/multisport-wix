@@ -104,6 +104,13 @@ export async function runSiteSuite(a, b, anon, {heroAsset}={}) {
   await denied(a,"site_history",{p_site_id:site.id,p_limit:51},"22023");
   assert.equal(await rpc(anon,"site_current_publication",{p_site_id:p1.id}),null);
   pass("draft independence, stale revision, restore-to-draft, immutable paginated history, old public ID rejection");
+  const restoreSave=await Promise.all([
+    a.rpc('site_restore',{p_site_id:site.id,p_publication_id:p1.id,p_expected_revision:revision}),
+    a.rpc('site_save_draft',{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:fixture}),
+  ]);
+  assert.equal(restoreSave.filter(r=>!r.error).length,1);assert.equal(restoreSave.find(r=>r.error).error.code,'40001');revision=(await rpc(a,'site_get')).draft.revision;
+  assert.equal((await rpc(anon,'site_current_publication',{p_site_id:site.id})).id,p3.id);
+  pass('concurrent restore/save admits one draft revision and leaves the active snapshot unchanged');
   const writes=await Promise.all([
     a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,business:{...fixture.business,name:"MS-03-03 test race A"}}}),
     a.rpc("site_save_draft",{p_site_id:site.id,p_expected_revision:revision,p_format_version:1,p_payload:{...fixture,business:{...fixture.business,name:"MS-03-03 test race B"}}}),
