@@ -47,8 +47,9 @@ try{
   await pa.reload();await pa.getByRole('button',{name:'Opublikuj',exact:true}).click();await expect(pa.getByRole('region',{name:'Adres i kod QR'})).toBeVisible();ui++;
   let state=await rpc(a,'publication_status');assert.ok(state.locked&&state.available);const originalPublication=state.publication;
   await pn.goto(origin+'/p/'+slugA);await expect(pn.getByRole('heading',{name:docA.business.name,exact:true})).toBeVisible();await expect(pn.getByRole('region',{name:'Reklama'})).toBeVisible();await expect(pn.locator('img').first()).toHaveJSProperty('naturalWidth',64);assert.ok((await cn.request.get(origin+'/p/'+slugA)).headers()['cache-control'].includes('no-store'));ui++;
-  const hostFree=await cn.request.get(origin+'/'+slugA,{headers:{host:'www.multisport.test'}});assert.equal(hostFree.status(),200);assert.ok((await hostFree.text()).includes('http://www.multisport.test/'+slugA));
+  const hostFree=await cn.request.get(origin+'/'+slugA,{headers:{host:'www.multisport.test'}});assert.equal(hostFree.status(),200,'Isolated FREE root Host must resolve');assert.ok((await hostFree.text()).includes('http://www.multisport.test/'+slugA));
   for(const headers of [{host:'evil.invalid'},{'x-forwarded-host':'evil.invalid'},{forwarded:'host=evil.invalid'}])assert.equal((await cn.request.get(origin+'/p/'+slugA,{headers})).status(),404);pass('actual isolated Host routing and poisoned header rejection, without DNS');
+  const forgedInternal=await cn.request.get(origin+'/p/'+slugA,{headers:{'x-ms-publication-host':'evil.invalid'}});assert.equal(forgedInternal.status(),200);assert.ok((await forgedInternal.text()).includes(origin+'/p/'+slugA));pass('client cannot forge the proxy-derived public authority');
   const publicMedia=`/api/media/current/${siteA.id}/${mediaA}`;assert.equal((await cn.request.get(origin+publicMedia)).status(),200);assert.equal((await cn.request.get(origin+'/app/api/media/'+mediaA)).status(),401);assert.equal((await cb.request.get(origin+'/app/api/media/'+mediaA)).status(),404);pass('anonymous projection reads only active media; owner media remain isolated');
   for(const variant of ['free','pro']){
     if(variant==='pro')break;

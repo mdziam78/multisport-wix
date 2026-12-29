@@ -188,7 +188,7 @@ begin
  if p_variant='pro' and not(e.tier='pro' and (e.expires_at is null or e.expires_at>statement_timestamp())) then raise exception using errcode='22023',message='publication_pro_required';end if;
  if s.active_publication_id is distinct from p_expected_publication then raise exception using errcode='40001',message='publication_conflict';end if;
  if p_op='variant' then
- if s.active_publication_id is null or not site_data.publication_allowed(s.id) then raise exception using errcode='22023',message='publication_inactive';end if;
+ if s.active_publication_id is null or (not site_data.publication_allowed(s.id) and p_variant<>'pro') then raise exception using errcode='22023',message='publication_inactive';end if;
  select payload into result from site_data.site_publications where id=s.active_publication_id;
  else
  select * into d from site_data.site_drafts where site_id=s.id for update;

@@ -9,10 +9,13 @@ export async function proxy(request: NextRequest) {
   if(path.startsWith('/p/')||path.startsWith('/p-pro/')||targetHost){
     const route=publicationRoute(host,path,process.env.APP_ENV,isolated);
     if(!route||request.headers.has('forwarded')||(request.headers.has('x-forwarded-host')&&request.headers.get('x-forwarded-host')!==host))return new NextResponse('Nie znaleziono strony.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
-    const response=targetHost?NextResponse.rewrite(new URL(`/${route.variant==='pro'?'p-pro':'p'}/${route.slug}`,request.url)):NextResponse.next();
+    // Rewrite transport may replace Host. Carry only the allowlisted original
+    // authority; overwrite any client-supplied value on every public request.
+    const requestHeaders=new Headers(request.headers);requestHeaders.set('x-ms-publication-host',host!);
+    const response=targetHost?NextResponse.rewrite(new URL(`/${route.variant==='pro'?'p-pro':'p'}/${route.slug}`,request.url),{request:{headers:requestHeaders}}):NextResponse.next({request:{headers:requestHeaders}});
     response.headers.set('Cache-Control','no-store');response.headers.set('X-Robots-Tag','noindex, nofollow');return response;
   }
-  if(!path.startsWith('/app')&&!path.startsWith('/auth/')&&!['/logowanie','/rejestracja','/odzyskaj-haslo','/ustaw-haslo'].includes(path))return NextResponse.next();
+  if(!(path==='/app'||path.startsWith('/app/'))&&!path.startsWith('/auth/')&&!['/logowanie','/rejestracja','/odzyskaj-haslo','/ustaw-haslo'].includes(path))return NextResponse.next();
   return updateSession(request);
 }
 

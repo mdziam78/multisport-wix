@@ -17,8 +17,11 @@ export function environmentAddress(slug:string,variant:AddressVariant){
 // React cache is request-scoped memoization for metadata + render, never a
 // shared Next Data Cache. Every new HTTP request rechecks the active pointer.
 const load=cache(async(slug:string,requested:AddressVariant)=>{
-  const h=await headers(),host=h.get('host');
-  if(!validSlug(slug)||!trustedPublicHost(host,process.env.APP_ENV,process.env.PUBLICATION_HOST_MODE==='isolated')||h.has('forwarded')||(h.has('x-forwarded-host')&&h.get('x-forwarded-host')!==host))return null;
+  const h=await headers(),validatedHost=h.get('x-ms-publication-host'),host=validatedHost??h.get('host');
+  // Proxy validates Host and incoming Forwarded fields before unconditionally
+  // replacing this internal request header. A rewrite's transport authority
+  // is not the original public authority. Direct header input never selects it.
+  if(!validSlug(slug)||!trustedPublicHost(host,process.env.APP_ENV,process.env.PUBLICATION_HOST_MODE==='isolated')||(!validatedHost&&(h.has('forwarded')||(h.has('x-forwarded-host')&&h.get('x-forwarded-host')!==host))))return null;
   const current=await resolvePublication(slug);if(!current)return null;
   if(requested==='pro'&&current.variant!=='pro')return null;
   const address=(variant:AddressVariant)=>environmentPublicAddress(slug,variant,process.env.APP_ENV,host??'',process.env.PUBLICATION_HOST_MODE==='isolated');
