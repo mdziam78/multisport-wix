@@ -43,7 +43,7 @@ function pass(kind,label){report[kind].push({label,status:'PASS'});persist();}
 async function operator(action,extra={}){
   report.stage='operator-'+action;persist();const nonce=crypto.randomUUID();
   if(existsSync(responseFile))unlinkSync(responseFile);
-  writeFileSync(requestFile,JSON.stringify({contract:'MS-07-01',runId,nonce,action,...extra},null,2));
+  writeFileSync(requestFile,JSON.stringify({contract:'MS-07-01',runId,commit:report.commit,nonce,action,...extra},null,2));
   console.log('MS-07-01 awaiting authorized operator: '+action);
   for(let i=0;i<1800;i++){if(existsSync(responseFile)){let r;try{r=JSON.parse(readFileSync(responseFile,'utf8'));}catch{}if(r?.runId===runId&&r.nonce===nonce){assert.equal(r.status,'completed','Operator operation not completed');unlinkSync(requestFile);return r;}}await delay(1000);}
   throw new Error('Operator step timed out');
@@ -63,6 +63,7 @@ try{
   const [ca,cb,cn]=contexts,pages=[];
   report.stage='normal-access-sign-in';persist();console.log('Complete normal Cloudflare Access in all three test windows. No credentials in chat.');
   for(const c of contexts){const p=await c.newPage();pages.push(p);await p.goto(origin+'/logowanie');await p.waitForURL(u=>u.origin===origin,{timeout:300000});p.on('dialog',d=>d.accept());}
+  const deployment=await(await contexts[2].request.get(origin+'/api/preview/status')).json();assert.equal(deployment.environment,'preview');assert.match(deployment.commit,/^[a-f0-9]{40}$/);report.commit=deployment.commit;persist();
   const [pa,pb,pn]=pages;
   const request=(c,path,method='get',data,headers={})=>c.request[method](origin+path,{...(data!==undefined?{data}:{}),headers:{...(method==='get'?{}:{origin}),...headers}});
   report.stage='page-and-media-baseline';persist();
