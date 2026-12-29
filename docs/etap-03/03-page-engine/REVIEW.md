@@ -1,6 +1,6 @@
 # MS-03-03 — audyt domykający po szablonach i kreatorze
 
-29.12.2026. Autor: Codex. **Raport do decyzji właściciela; MS-03-03 nadal bez odbioru, karta „Do poprawy”.**
+29.12.2026. Autor: Codex. **Raport historyczny z audytu przed decyzją D09. Odbiór techniczny zapisany osobno w [ACCEPTANCE.md](ACCEPTANCE.md) 29.12.2026.**
 [Kontrakt v1.0](CONTRACT.md), [historyczna realizacja](IMPLEMENTATION.md), [Trello](https://trello.com/c/yKME5EPs).
 
 ## Podstawa i granice
@@ -65,3 +65,7 @@ Rekomenduję właścicielowi rozważenie **osobnego odbioru technicznego MS-03-0
 Jeżeli właściciel nadal wymaga pełnego odłączenia także historycznego `reference/energy`, trzeba najpierw zatwierdzić wąski kontrakt zgodności legacy oraz test izolacji tokenów. Nie wolno potraktować samego istnienia starego CSS jako zgody na zmianę zaakceptowanego designu. PR #35 może zostać później zamknięty jako historyczny po decyzji właściciela; nie jest scalany ani zamykany automatycznie.
 
 Brak nowego `ACCEPTANCE.md`. Statusy MS-03-03 i całego MS-06-01 nie ulegają odbiorowi przez ten raport. Osobno przygotowany [projekt MS-07-01](../../etap-07/01-publish/CONTRACT.md) pozostaje do zatwierdzenia.
+
+
+## Decyzja po audycie — 29.12.2026
+Właściciel wybrał MS-07-D09 C: odbiór techniczny aktualnego zakresu, legacy zachowane, dawny plan P0–P6 nie jest wykonywany, PR #35 do zamknięcia bez scalenia. Wcześniejsze stwierdzenia o braku odbioru i otwartym PR opisują stan w chwili audytu. Aktualny odbiór: [ACCEPTANCE.md](ACCEPTANCE.md). Brak nowego hostowanego A/B/anon; wymagany w MS-07-01, bez dopisywania PASS.
