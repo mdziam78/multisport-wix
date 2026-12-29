@@ -85,11 +85,12 @@ create policy publication_operator_site_lock on site_data.sites for update to ms
 
 create function site_data.address_guard() returns trigger language plpgsql security invoker set search_path='' as $$
 begin
+ if tg_op='DELETE' then raise exception using errcode='23514',message='publication_address_delete_forbidden';end if;
  if new.site_id<>old.site_id or new.owner_id<>old.owner_id or (old.first_published_at is not null and (new.slug is distinct from old.slug or new.first_published_at is distinct from old.first_published_at)) then
  raise exception using errcode='23514',message='publication_slug_immutable';end if;
  return new;
 end $$;
-create trigger publication_address_guard before update on site_data.publication_addresses for each row execute function site_data.address_guard();
+create trigger publication_address_guard before update or delete on site_data.publication_addresses for each row execute function site_data.address_guard();
 create function site_data.publication_audit_change() returns trigger language plpgsql security definer set search_path='' as $$
 declare reason text:=current_setting('multisport.operator_reason',true);
 begin

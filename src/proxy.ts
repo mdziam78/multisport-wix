@@ -6,6 +6,7 @@ export async function proxy(request: NextRequest) {
   const path=request.nextUrl.pathname,host=request.headers.get('host');
   const isolated=process.env.APP_ENV!=='preview'&&process.env.PUBLICATION_HOST_MODE==='isolated';
   const targetHost=isolated&&host?.endsWith('.multisport.test');
+  if(process.env.CI==='true'&&host?.endsWith('.multisport.test'))console.error(`MS-07-01 public-proxy isolated=${Number(isolated)} target=${Number(Boolean(targetHost))} forwarded=${Number(request.headers.has('forwarded'))} mismatch=${Number(request.headers.has('x-forwarded-host')&&request.headers.get('x-forwarded-host')!==host)} route=${Number(Boolean(publicationRoute(host,path,process.env.APP_ENV,isolated)))}`);
   if(path.startsWith('/p/')||path.startsWith('/p-pro/')||targetHost){
     const route=publicationRoute(host,path,process.env.APP_ENV,isolated);
     if(!route||request.headers.has('forwarded')||(request.headers.has('x-forwarded-host')&&request.headers.get('x-forwarded-host')!==host))return new NextResponse('Nie znaleziono strony.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
