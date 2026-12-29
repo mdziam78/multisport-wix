@@ -98,3 +98,7 @@ Na dzień 23.12 zmiana szablonów/palet, Dodaj/Edytuj, QR, FREE/PRO, wiadomości
 Bez zmian bazy lub konfiguracji Supabase, Access, DNS, SMTP i produkcji. Rollback przez revert własnego PR; nie usuwa stron ani publikacji. Nie rozpoczęto kolejnego kontraktu. ACCEPTANCE.md dopiero po wyraźnym odbiorze właściciela.
 
 Zastosowane skille: Supabase oraz Cloudflare Workers best practices. Sprawdzono aktualny changelog Supabase (brak zmiany istotnej dla istniejącego odczytu RPC) i [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Next error handling](https://nextjs.org/docs/app/getting-started/error-handling). Nie zmieniano wersji zależności.
+
+
+## Decyzje D05–D09 — 29.12.2026
+MS-07-01 ma rozstrzygnięte D01–D09, finalny kontrakt do końcowej akceptacji wykonawczej. Obejmuje rejestr FREE/PRO (bez Stripe), publikację, adres, QR testowy i centralny box reklamowy FREE. D08 dopuszcza QR do aktywnej projekcji na chronionym PREVIEW; produkcyjny Host/DNS/SSL pozostają do weryfikacji przed release. MS-03-03 odebrany technicznie decyzją D09, brakujące testy hostowane przeniesione jako wymagane dowody MS-07-01. Nie oznacza to wdrożenia funkcji publikacji ani odebrania dashboardu; blokady publikacji/QR, źródła uprawnień, kontaktów i statystyk pozostają do realizacji. Nawigacja bez zmian.
