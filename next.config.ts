@@ -6,7 +6,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   logging: { incomingRequests: { ignore: [/\/auth\/confirm(?:\?|$)/] }, serverFunctions: false },
   async headers() {
-    return [{
+    return [{ source:'/p/:path*', headers:[{key:'Cache-Control',value:'no-store'},{key:'X-Content-Type-Options',value:'nosniff'}] },
+      { source:'/p-pro/:path*', headers:[{key:'Cache-Control',value:'no-store'},{key:'X-Content-Type-Options',value:'nosniff'}] },{
       source: "/:path*",
       headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" }],
     }];

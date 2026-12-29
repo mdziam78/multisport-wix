@@ -1,0 +1,4 @@
+import { authorize,failure,privateHeaders,BuilderError } from '@/features/builder/http';
+import { getOwnedSite,getPublicationHistory } from '@/features/sites/server';
+export const dynamic='force-dynamic';
+export async function GET(request:Request){try{await authorize();const params=new URL(request.url).searchParams,before=params.get('before');if([...params.keys()].some(k=>k!=='before')||params.getAll('before').length!==1||!before||! /^[1-9]\d*$/.test(before)||!Number.isSafeInteger(Number(before)))throw new BuilderError(422,'Nieprawidłowa strona historii.');const owned=await getOwnedSite();if(!owned)throw new BuilderError(404,'Nie masz strony.');const rows=await getPublicationHistory(owned.site.id,Number(before));return Response.json((rows??[]).map(p=>({id:p.id,publication_number:p.publication_number,published_at:p.published_at})),{headers:privateHeaders});}catch(e){return failure(e);}}

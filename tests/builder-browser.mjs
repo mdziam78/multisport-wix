@@ -7,6 +7,7 @@ import {minimalExample} from '../src/page-engine/examples.ts';
 import {availableTemplates} from '../src/page-engine/appearance.mjs';
 import {fieldsFrom} from '../src/features/builder/model.ts';
 import {setTimeout as delay} from 'node:timers/promises';
+import {cycleRpc,prepareAddress} from './publish-support.mjs';
 
 async function saveUI(page){const response=page.waitForResponse(r=>r.request().method()==='PUT'&&new URL(r.url()).pathname==='/app/api/builder');await page.getByRole('button',{name:'Zapisz wersję roboczą',exact:true}).click();const saved=await response;await saved.finished();await expect(page.getByRole('button',{name:'Zapisz wersję roboczą',exact:true})).toBeEnabled();return saved;}
 
@@ -16,9 +17,9 @@ export function syntheticImages(){
 }
 // Real Next routes + real Auth/RLS/R2 (local workerd in CI, remote R2 on PREVIEW).
 // No request interception, screenshots, trace, mocked storage or forged tokens.
-export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiComplete=()=>{},limits=true,secondaryOrigin,seedPending}){
+export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiComplete=()=>{},limits=true,secondaryOrigin,seedPending,grantPro}){
   const browser=await chromium.launch({headless:!hosted}),contexts=[];let api=0,ui=0,stage='setup';
-  const rpc=async(sdk,name,args={})=>{const r=await sdk.rpc(name,args);assert.ok(!r.error,`Builder RPC ${name} failed`);return r.data;};
+  const rpc=async(sdk,name,args={})=>{const r=await cycleRpc(sdk,name,args);assert.ok(!r.error,`Builder RPC ${name} failed`);return r.data;};
   async function context(sdk){const c=await browser.newContext({viewport:{width:1440,height:1000}});contexts.push(c);if(sdk){const jar=new Map(),ssr=createServerClient(url,key,{cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(v=>jar.set(v.name,v.value))}});const {data:{session}}=await sdk.auth.getSession();assert.ok(session);assert.equal((await ssr.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token})).error,null);await c.addCookies([...jar].map(([name,value])=>({name,value,url:origin,httpOnly:true,secure:hosted,sameSite:'Lax'})));}return c;}
   const images=syntheticImages();
   let ca,cb,cn,originalA,originalB,history,publication,created=[],cleanupOriginal,historyB,publicationB;
@@ -99,7 +100,7 @@ export async function runBuilderBrowser(a,b,{origin,url,key,hosted=false,onApiCo
     cleanupOriginal=owned.draft.payload;
     history=await rpc(a,'site_history',{p_site_id:site,p_limit:50});publication=await rpc(a,'site_current_publication',{p_site_id:site});
     assert.deepEqual(history,[],'Draft saves must not create snapshots');assert.equal(publication,null,'Draft saves must not activate a publication');api++;
-    if(!hosted){assert.ok(url==='http://127.0.0.1:54321');await rpc(a,'site_publish',{p_site_id:site,p_expected_revision:owned.draft.revision});publication=await rpc(a,'site_current_publication',{p_site_id:site});history=await rpc(a,'site_history',{p_site_id:site,p_limit:50});api++;}
+    if(!hosted){assert.ok(url==='http://127.0.0.1:54321');assert.ok(grantPro,'Existing gallery/pricing need a genuine isolated operator grant');await grantPro(a);await prepareAddress(a);await rpc(a,'site_publish',{p_site_id:site,p_expected_revision:owned.draft.revision});publication=await rpc(a,'site_current_publication',{p_site_id:site});history=await rpc(a,'site_history',{p_site_id:site,p_limit:50});api++;}
     assert.equal((await request(ca,'/app/api/media/'+hero.id,'delete')).status(),409);api++;
     await pa.getByRole('button',{name:'3. Materiały',exact:true}).click();await pa.getByLabel('Wybierz zapisany plik',{exact:true}).nth(1).selectOption('');await saveUI(pa);await expect(pa.getByText('Zapisano wersję roboczą. Nie opublikowano strony.',{exact:true})).toBeVisible();assert.equal((await rpc(a,'site_get')).draft.payload.logo,undefined);ui++;
     if(!hosted){assert.equal((await request(ca,'/app/api/media/'+logo.id,'delete')).status(),409);api++;}

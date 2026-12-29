@@ -38,6 +38,9 @@ jobs:
       - run: npx wrangler deploy --dry-run --env preview
       - name: Real isolated workerd decoder, including 20 MP
         run: node tests/media-runtime.mjs
+      - name: Actual public source failure at built Worker boundary
+        if: github.event_name == 'pull_request'
+        run: node tests/publish-runtime.mjs
       - name: Deploy protected PREVIEW
         if: github.event_name != 'pull_request'
         run: npm run deploy:preview

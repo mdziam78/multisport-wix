@@ -3,6 +3,7 @@ import { chromium, expect } from '@playwright/test';
 import { createServerClient } from '@supabase/ssr';
 import AxeBuilder from '@axe-core/playwright';
 import { minimalExample } from '../src/page-engine/examples.ts';
+import { cycleRpc,ownedFixture,prepareAddress } from './publish-support.mjs';
 
 export async function runDashboardBrowser(a, b, { origin, url, key }) {
   const browser = await chromium.launch();
@@ -19,7 +20,7 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     }
   }
   async function rpc(sdk, name, args = {}) {
-    const result = await sdk.rpc(name, args);
+    const result = await cycleRpc(sdk,name, args);
     assert.ok(!result.error, `Dashboard test RPC ${name} failed`);
     return result.data;
   }
@@ -65,7 +66,7 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     await pa.goto(origin + '/app');
     await expect(pa.getByText('Nazwa nieuzupełniona',{exact:true})).toBeVisible();
     await expect(pa.locator('iframe')).toHaveCount(0); count++;
-    const docA = structuredClone(minimalExample); docA.business.name = 'MS-06-01 konto A';
+    const docA = await ownedFixture(ca,origin,minimalExample); docA.business.name = 'MS-06-01 konto A';
     await rpc(a,'site_save_draft',{p_site_id:siteA.id,p_expected_revision:current.draft.revision,p_format_version:1,p_payload:docA});
     current = await rpc(a,'site_get');
     await pa.goto(origin + '/app');
@@ -80,11 +81,13 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     await pa.keyboard.press('Control+Home');
     await pa.goto(origin + '/app'); await pa.keyboard.press('Tab'); await pa.keyboard.press('Enter');
     await expect(pa.locator('#pulpit')).toBeFocused(); count++;
+    await prepareAddress(a);
     const publication = await rpc(a,'site_publish',{p_site_id:siteA.id,p_expected_revision:current.draft.revision});
     await pa.reload(); await expect(pa.getByText('Opublikowana',{exact:true})).toBeVisible();
     assert.ok((await pa.locator('time').evaluateAll(nodes => nodes.map(n => n.getAttribute('datetime')))).includes(publication.published_at));
-    // No false public URL or QR, even though a database snapshot exists.
-    await expect(pa.getByText('Publiczny adres strony nie jest jeszcze dostępny.',{exact:true})).toBeVisible(); count++;
+    // Publication now has a reserved real projection; QR still never points to a draft.
+    await expect(pa.getByRole('region',{name:'Adres i kod QR'})).toBeVisible();
+    await expect(pa.getByRole('link',{name:'Otwórz stronę',exact:true})).toHaveAttribute('href',/\/p\//);count++;
     const changed = structuredClone(docA); changed.business.name = 'MS-06-01 zmieniony draft A';
     await rpc(a,'site_save_draft',{p_site_id:siteA.id,p_expected_revision:current.draft.revision,p_format_version:1,p_payload:changed});
     await pa.reload(); await expect(pa.getByText('Opublikowana z nieopublikowanymi zmianami',{exact:true})).toBeVisible();
@@ -103,7 +106,7 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     await expect(pa.getByText('Statystyki odwiedzin',{exact:true})).toHaveCount(0);
     await pa.goto(origin + '/app');
     await expect(pa.getByRole('link',{name:'Edytuj stronę',exact:true})).toHaveAttribute('href','/app/edytuj');
-    await expect(pa.getByText('Statystyki nie są jeszcze podłączone. Pakiet klienta i pomiar odwiedzin nie są dostępne.',{exact:true})).toBeVisible();
+    await expect(pa.getByText('Statystyki i pomiar odwiedzin nie są jeszcze podłączone.',{exact:true})).toBeVisible();
     assert.deepEqual(await rpc(a,'site_get'),before); count++;
     // Real cookie loss, not a forged token. These are isolated accounts.
     await ca.clearCookies(); await pa.reload(); await expect(pa).toHaveURL(origin + '/logowanie'); count++;

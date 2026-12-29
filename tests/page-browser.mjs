@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 import { createServerClient } from '@supabase/ssr';
 import { minimalExample } from '../src/page-engine/examples.ts';
+import {cycleRpc,ownedFixture,prepareAddress} from './publish-support.mjs';
 
 /** Ordinary Auth sessions -> official SSR cookie adapter -> real Next server.
  * No forged tokens, storageState, traces, passwords or response dumps. */
@@ -19,7 +20,7 @@ export async function runPrivatePageBrowser(a,b,{origin,url,key,accessHeaders={}
     await c.route('**/*',route=>route.continue({headers:{...route.request().headers(),...(new URL(route.request().url()).origin===origin?accessHeaders:{})}}));
     return c;
   }
-  async function rpc(name,args) {const r=await a.rpc(name,args);assert.equal(r.error?.code??null,null,`Private UI fixture ${name} failed`);return r.data;}
+  async function rpc(name,args) {const r=await cycleRpc(a,name,args);assert.equal(r.error?.code??null,null,`Private UI fixture ${name} failed`);return r.data;}
   try {
     const ca=await context(a), cb=await context(b), pa=await ca.newPage(), pb=await cb.newPage();
     const initial=await rpc('site_get');
@@ -51,8 +52,9 @@ export async function runPrivatePageBrowser(a,b,{origin,url,key,accessHeaders={}
     await expect(pa.getByRole('heading',{level:1})).toHaveText('Dokument nie jest gotowy do podglądu');
     await pa.goto(origin+'/app/podglad?source=published');
     await expect(pa.getByRole('heading',{level:1})).toHaveText('Brak publikacji');
-    const payload=structuredClone(minimalExample);payload.business.name='MS-03-03 test browser published';
+    const payload=await ownedFixture(ca,origin,minimalExample);payload.business.name='MS-03-03 test browser published';
     await save(payload);
+    await prepareAddress(a);
     const publication=await rpc('site_publish',{p_site_id:site,p_expected_revision:revision});
     await pa.goto(origin+'/app/podglad?source=published');
     await expect(pa.getByRole('heading',{level:1})).toHaveText(payload.business.name);

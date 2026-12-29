@@ -1,0 +1,36 @@
+name: Publication real accounts
+on:
+  pull_request:
+    branches: [main]
+    paths: ['src/features/publish/**','src/app/p/**','src/app/p-pro/**','src/app/api/media/**','src/app/app/api/publication/**','src/features/dashboard/**','src/features/sites/**','src/proxy.ts','supabase/**','tests/publish*','package*','worker.mjs','wrangler.jsonc','.github/workflows/publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.19.0'
+          cache: npm
+      - run: npm ci
+      - run: node --experimental-strip-types --test tests/publish-model.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Clean isolated PostgreSQL, actual Auth and Mailpit
+        shell: bash
+        run: |
+          mkdir -p .cloudflare
+          if ! npx --yes supabase@3.1.0 start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > .cloudflare/publish-stack.log 2>&1; then
+            node -e 'const fs=require("node:fs");console.log(fs.readFileSync(".cloudflare/publish-stack.log","utf8").split("\n").filter(l=>/error|failed|invalid|permission|migration|syntax/i.test(l)&&!/secret|token|password|key|eyJ|postgresql:\/\//i.test(l)).slice(-20).join("\n"))'
+            exit 1
+          fi
+      - name: Actual publication, controlled A/B/anon, private UI and R2
+        run: node --experimental-strip-types tests/publish-ci.mjs
+      - name: Stop disposable stack
+        if: always()
+        run: npx --yes supabase@3.1.0 stop --no-backup > /dev/null 2>&1
