@@ -23,7 +23,7 @@ export async function runSiteSuite(a, b, anon, {heroAsset}={}) {
   assert.equal(aUser.data.user.is_anonymous, false); assert.equal(bUser.data.user.is_anonymous, false);
   pass("two distinct service-confirmed identities");
   const before = await rpc(a,"site_get");
-  if(before && Object.keys(before.draft.payload).length && before.draft.payload._test!=="MS-03-02" && !before.draft.payload.business?.name?.startsWith("MS-03-03 test "))
+  if(before && Object.keys(before.draft.payload).length && before.draft.payload._test!=="MS-03-02" && !/^(?:MS-03-03 test |MS-07-01 syntetyczna pracownia )/.test(before.draft.payload.business?.name??''))
     throw new Error("Refusing to overwrite a non-test draft. Use a controlled synthetic test account.");
   if(before?.draft.payload._test==='MS-03-02') {
     await denied(a,'site_publish',{p_site_id:before.site.id,p_expected_revision:before.draft.revision},'22023');

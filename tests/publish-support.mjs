@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,execFile} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createClient} from '@supabase/supabase-js';
 import {createServerClient} from '@supabase/ssr';
@@ -9,6 +9,14 @@ export function isolatedSql(query){
   assert.equal(process.env.PUBLICATION_ISOLATED,'1','SQL setup is restricted to the disposable CLI stack');
   try{return execFileSync('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-At','-v','ON_ERROR_STOP=1'],{input:query,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();}
   catch{throw new Error('Isolated publication SQL operation failed (details withheld)');}
+}
+export async function isolatedSqlConcurrent(query){
+  assert.equal(process.env.PUBLICATION_ISOLATED,'1');
+  // Use the child's stdin, never command arguments or output, for SQL fixtures.
+  return new Promise((resolve,reject)=>{
+    const child=execFile('docker',['exec','-i','supabase_db_multisport-wix-sites','psql','-U','postgres','-d','postgres','-At','-v','ON_ERROR_STOP=1'],{encoding:'utf8'},(error,stdout)=>error?reject(new Error('Concurrent isolated SQL operation failed')):resolve(stdout.trim()));
+    child.stdin.end(query);
+  });
 }
 export async function confirmedIdentity(url,key,origin,label){
   assert.equal(url,'http://127.0.0.1:54321');
