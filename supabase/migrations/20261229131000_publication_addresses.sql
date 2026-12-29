@@ -36,7 +36,7 @@ create function site_data.campaign_valid(c jsonb) returns boolean language sql i
  and c ?& ARRAY['graphic','heading','description','cta','url']
  and (select bool_and(jsonb_typeof(value)='string') from jsonb_each(c))
  and c->>'graphic' in ('multisport-mark','demo-gym-v1')
- and length(btrim(c->>'heading')) between 1 and 120 and length(btrim(c->>'description')) between 1 and 500 and length(btrim(c->>'cta')) between 1 and 60
+ and not exists(select 1 from jsonb_each_text(c) f where key in ('heading','description','cta') and value !~ U&'[^\0009-\000d\0020\0085\00a0\1680\2000-\200a\2028\2029\202f\205f\3000\feff]')
  and length(c->>'heading')<=120 and length(c->>'description')<=500 and length(c->>'cta')<=60
  and ((c->>'heading')||(c->>'description')||(c->>'cta')) !~ '[<>[:cntrl:]]'
  and length(c->>'url') <= 2048

@@ -36,5 +36,5 @@ export function campaignConfig(value: unknown): value is {graphic:'multisport-ma
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
   const c=value as Record<string,unknown>;
   if(Object.keys(c).sort().join(',')!=='cta,description,graphic,heading,url'||Object.values(c).some(v=>typeof v!=='string'))return false;
-  return ['multisport-mark','demo-gym-v1'].includes(c.graphic as string) && [['heading',120],['description',500],['cta',60]].every(([k,max])=>{const s=c[String(k)] as string;return s.trim().length>0&&s.length<=Number(max)&&!/[<>\u0000-\u001f\u007f]/.test(s);}) && (c.url as string).length<=2048 && /^https:\/\/(?:www\.)?(?:multisport|fitguru|venoos)\.pl(?:\/[A-Za-z0-9._~!$&'()*+,;=:@/-]*)?$/.test(c.url as string);
+  return ['multisport-mark','demo-gym-v1'].includes(c.graphic as string) && [['heading',120],['description',500],['cta',60]].every(([k,max])=>{const s=c[String(k)] as string;return s.trim().length>0&&Array.from(s).length<=Number(max)&&!/[<>\p{Cc}]/u.test(s);}) && (c.url as string).length<=2048 && /^https:\/\/(?:www\.)?(?:multisport|fitguru|venoos)\.pl(?:\/[A-Za-z0-9._~!$&'()*+,;=:@/-]*)?$/.test(c.url as string);
 }
