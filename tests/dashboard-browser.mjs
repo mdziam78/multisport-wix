@@ -106,7 +106,7 @@ export async function runDashboardBrowser(a, b, { origin, url, key }) {
     await expect(pa.getByText('Statystyki odwiedzin',{exact:true})).toHaveCount(0);
     await pa.goto(origin + '/app');
     await expect(pa.getByRole('link',{name:'Edytuj stronę',exact:true})).toHaveAttribute('href','/app/edytuj');
-    await expect(pa.getByText('Statystyki nie są jeszcze podłączone. Pakiet klienta i pomiar odwiedzin nie są dostępne.',{exact:true})).toBeVisible();
+    await expect(pa.getByText('Statystyki i pomiar odwiedzin nie są jeszcze podłączone.',{exact:true})).toBeVisible();
     assert.deepEqual(await rpc(a,'site_get'),before); count++;
     // Real cookie loss, not a forged token. These are isolated accounts.
     await ca.clearCookies(); await pa.reload(); await expect(pa).toHaveURL(origin + '/logowanie'); count++;
