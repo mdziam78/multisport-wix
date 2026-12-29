@@ -65,7 +65,7 @@ try{
   const [a,b]=clients,anon=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   report.stage='distinct-identities';persist();
   const ids=[];for(const sdk of clients)ids.push((await sdk.auth.getUser()).data.user.id);assert.notEqual(ids[0],ids[1]);
-  const baseline=[];for(const [index,sdk] of clients.entries()){report.stage=index?'synthetic-baseline-B':'synthetic-baseline-A';persist();const owned=await rpc(sdk,'site_get');assert.ok(!owned||/^MS-/.test(owned.draft.payload.business?.name??''),'Only explicitly marked synthetic pages may be changed');baseline.push(owned);}
+  const baseline=[];for(const [index,sdk] of clients.entries()){report.stage=index?'synthetic-baseline-B':'synthetic-baseline-A';persist();const owned=await rpc(sdk,'site_get');assert.ok(!owned||Object.keys(owned.draft.payload).length===0||/^MS-/.test(owned.draft.payload.business?.name??''),'Only empty or explicitly marked synthetic drafts may be changed');baseline.push(owned);}
   writeFileSync('.cloudflare/publication-controlled-accounts.json',JSON.stringify({contract:'MS-07-01',runId,startedAt,owners:ids,syntheticOnly:true},null,2));
   browser=await chromium.launch({headless:false});
   for(const sdk of [a,b,null])contexts.push(await authenticatedContext(browser,sdk,{url,key,origin,hosted:true}));

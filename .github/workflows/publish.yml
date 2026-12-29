@@ -21,6 +21,8 @@ jobs:
       - run: npm ci
       - run: node --experimental-strip-types --test tests/publish-model.test.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Local credential form script, visible validation and Origin guards
+        run: node tests/publish-preview-dialog.mjs --self-test
       - name: Clean isolated PostgreSQL, actual Auth and Mailpit
         shell: bash
         run: |
