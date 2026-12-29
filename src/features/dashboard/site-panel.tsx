@@ -13,6 +13,7 @@ export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboa
   if (data.state === "empty") return <Card><CardHeader><CardTitle>Nie masz jeszcze strony</CardTitle><CardDescription>Twoja strona pojawi się tutaj po jej utworzeniu.</CardDescription></CardHeader><CardContent><Button asChild><Link href="/app/edytuj">Dodaj stronę</Link></Button></CardContent></Card>;
   const { owned, publication } = data;
   const summary = siteSummary(owned, publication);
+  const publicationLabel=publication&&data.publishing&&!data.publishing.available?'Publikacja niedostępna w tym wariancie. Dane i historia pozostają zapisane.':summary.status;
   const page = validatePage(owned.draft.payload);
   const rawAppearance = owned.draft.payload.appearance;
   const current = rawAppearance && !Array.isArray(rawAppearance) && typeof rawAppearance === "object" && typeof rawAppearance.variant === "string" && typeof rawAppearance.color === "string"
@@ -22,7 +23,7 @@ export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboa
   const currentElite = current?.variant === "elite" && isElitePalette(current.color) ? elitePalettes[current.color] : null;
   return <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
     <Card className="min-w-0">
-      <CardHeader><CardTitle className="break-words text-2xl">{summary.name}</CardTitle><CardDescription>{summary.status}</CardDescription></CardHeader>
+      <CardHeader><CardTitle className="break-words text-2xl">{summary.name}</CardTitle><CardDescription>{publicationLabel}</CardDescription></CardHeader>
       <CardContent className="space-y-6">
         <dl className="grid gap-5 text-sm sm:grid-cols-2">
           <div><dt className="text-muted-foreground">Data utworzenia</dt><dd className="mt-1 font-semibold"><time dateTime={owned.site.created_at}>{dashboardDate(owned.site.created_at)}</time></dd></div>
@@ -41,7 +42,7 @@ export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboa
         {page.ok ? <iframe key={owned.draft.revision} title="Podgląd własnej strony" src="/app/miniatura" sandbox="allow-same-origin" loading="lazy" tabIndex={-1} className="pointer-events-none h-80 w-full rounded-md border border-border bg-white" /> : <p className="text-sm text-muted-foreground">Nie wyświetlamy przykładowej strony w miejsce Twoich danych.</p>}
       </CardContent></Card>
       {data.publishing&&<PublicationPanel status={data.publishing} revision={owned.draft.revision} payload={owned.draft.payload}/>}
-      <Card><CardHeader><CardTitle>Statystyki odwiedzin</CardTitle><CardDescription>Statystyki nie są jeszcze podłączone. Pakiet klienta i pomiar odwiedzin nie są dostępne.</CardDescription></CardHeader></Card>
+      <Card><CardHeader><CardTitle>Statystyki odwiedzin</CardTitle><CardDescription>Statystyki i pomiar odwiedzin nie są jeszcze podłączone.</CardDescription></CardHeader></Card>
     </div>
   </div>;
 }

@@ -18,7 +18,8 @@ export function PublicationForm({initial,revision,payload,history,preview}:{init
   let url=status.slug&&status.available?publicAddress(status.slug,status.variant):null;
   if(url&&!preview)url=url.replace(previewPublicOrigin,'http://localhost:3000');
   const hero=payload.hero as {asset?:string}|undefined;
-  const complete=validatePage(payload).ok&&hero?.asset?.startsWith('media:');
+  const validated=validatePage(payload);
+  const complete=validated.ok&&['power','balance','elite'].includes(validated.document.appearance.variant)&&hero?.asset?.startsWith('media:');
   const freeExtras=variant==='free'&&((Array.isArray(payload.pricing)&&payload.pricing.length>0)||(Array.isArray(payload.gallery)&&payload.gallery.length>0));
   const active=status.publication?.payload;
   const activeFreeExtras=variant==='free'&&((Array.isArray(active?.pricing)&&active.pricing.length>0)||(Array.isArray(active?.gallery)&&active.gallery.length>0));
