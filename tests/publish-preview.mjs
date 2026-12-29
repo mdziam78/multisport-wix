@@ -71,7 +71,15 @@ try{
   for(const sdk of [a,b,null])contexts.push(await authenticatedContext(browser,sdk,{url,key,origin,hosted:true}));
   const [ca,cb,cn]=contexts,pages=[];
   report.stage='normal-access-sign-in';persist();console.log('Complete normal Cloudflare Access in all three test windows. No credentials in chat.');
-  for(const c of contexts){const p=await c.newPage();pages.push(p);await p.goto(origin+'/logowanie');await p.waitForURL(u=>u.origin===origin,{timeout:300000});p.on('dialog',d=>d.accept());}
+  for(const [index,c] of contexts.entries()){
+    report.accessContext=['A','B','anon'][index];persist();
+    const p=await c.newPage();pages.push(p);
+    // Log only a closed origin category, never Access URLs/query, cookies or OTP.
+    const accessState=()=>{const u=new URL(p.url());report.accessPage=u.origin===origin?'preview':u.hostname==='dash.cloudflare.com'?'cloudflare-dashboard':u.hostname.endsWith('.cloudflareaccess.com')?'cloudflare-access':'other';persist();};
+    p.on('framenavigated',frame=>{if(frame===p.mainFrame())accessState();});
+    await p.goto(origin+'/logowanie',{waitUntil:'domcontentloaded'});await p.bringToFront();accessState();
+    await p.waitForURL(u=>u.origin===origin,{timeout:1800000});p.on('dialog',d=>d.accept());
+  }
   const deployment=await(await contexts[2].request.get(origin+'/api/preview/status')).json();assert.equal(deployment.environment,'preview');assert.match(deployment.commit,/^[a-f0-9]{40}$/);report.commit=deployment.commit;persist();
   const [pa,pb,pn]=pages;
   const request=(c,path,method='get',data,headers={})=>c.request[method](origin+path,{...(data!==undefined?{data}:{}),headers:{...(method==='get'?{}:{origin}),...headers}});
