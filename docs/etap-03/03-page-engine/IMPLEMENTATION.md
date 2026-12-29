@@ -94,3 +94,7 @@ Kod można wycofać do poprzedniego bezpiecznego renderera/wyłączyć trasy pod
 Aplikacja przedstawiona właścicielowi na rzeczywistym PREVIEW, obie karty Chrome pozostawione do odbioru. Bez ACCEPTANCE.md i statusu „Odebrane” przed decyzją właściciela. Kolejny kontrakt nie jest rozpoczęty. W stosunku do bazy `de762c5` diff chronionych plików landing, strony głównej, globalnego CSS i zasobów landing jest pusty.
 
 Dokumentacja sprawdzona przy realizacji: [Supabase pg_jsonschema](https://supabase.com/docs/guides/database/extensions/pg_jsonschema), [changelog](https://supabase.com/changelog), [Ajv standalone](https://ajv.js.org/standalone.html), [Next data security](https://nextjs.org/docs/app/guides/data-security), [OpenNext Cloudflare](https://opennext.js.org/cloudflare), [Playwright assertions](https://playwright.dev/docs/test-assertions).
+
+
+## Decyzja właściciela 29.12.2026 — MS-07-D09 C
+MS-03-03 odebrany technicznie w aktualnym zakresie, z zachowaniem wszystkich ograniczeń raportu i legacy reference/energy. Zob. [ACCEPTANCE.md](ACCEPTANCE.md) i [aktualny audyt](REVIEW.md). Wcześniejsze statusy w raporcie pozostają historią. Brakujące aktualne hostowane A/B/anon z mediami obowiązkowe w MS-07-01. Nie dopisano PASS, bez nowych testów, kodu lub wdrożenia.
