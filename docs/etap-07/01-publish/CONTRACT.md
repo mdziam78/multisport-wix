@@ -1,7 +1,8 @@
 # MS-07-01 — Publikacja i adresacja stron klientów
 
-Wersja **1.0 — decyzje D01–D09 zatwierdzone przez właściciela 29.12.2026; kompletny kontrakt do końcowej akceptacji wykonawczej.** Nie jest to odbiór implementacji.
-Wykonawca: Codex. [Karta Trello](https://trello.com/c/YmAdJqxy) — **Pomysły**.
+Wersja **1.0 — kompletny kontrakt wykonawczy i decyzje D01–D09 ZATWIERDZONE przez właściciela 29.12.2026.** Nie jest to odbiór implementacji.
+Wykonawca: Codex. [Karta Trello](https://trello.com/c/YmAdJqxy).
+Właściciel polecił pełną realizację w rozmowie „MS-07-01 — REALIZACJA KONTRAKTU PUBLIKACJI STRON”. PR #43 scalono przed implementacją jako `a6df910f3fe27ae6e82d2bb2342049e2cef6fe02`; gałąź `ms-07-01-publish` utworzono od tego aktualnego main przy czystym katalogu pracy. Osobna zgoda nadal wymagana na konkretne granty kontrolowanych kont PREVIEW.
 Dokumentacja: `docs/etap-07/01-publish/`. Projekt na `docs/ms-03-03-audit-ms-07-01`; przyszła gałąź implementacji: `ms-07-01-publish`, od aktualnego main po zgodzie.
 
 ## 1. Cel, źródła i bramka rozpoczęcia

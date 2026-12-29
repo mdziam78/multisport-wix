@@ -1,0 +1,7 @@
+.platform{background:#f8f9f5;color:#171717;font-family:'Manrope Variable',sans-serif;padding:32px 20px;line-height:1.6;overflow-wrap:anywhere}
+.ad{max-width:1000px;margin:0 auto 24px;display:grid;grid-template-columns:140px minmax(0,1fr);gap:32px;align-items:center;padding:32px;background:#fff;border:1px solid #d5d9ce;border-radius:20px}
+.graphic{color:#171717;background:#c5f82a;border-radius:16px;display:grid;place-items:center;min-height:140px}.graphic svg{max-width:100%;height:auto}
+.label{font-size:11px;font-weight:800;letter-spacing:.15em;margin:0 0 8px}.ad h2{font-size:clamp(1.25rem,3vw,1.8rem);line-height:1.25;margin:0 0 12px;font-weight:800}.ad p{margin:0 0 16px}.ad .label{margin-bottom:8px}
+.cta{display:inline-flex;gap:24px;padding:12px 20px;background:#171717;color:#fff;border-radius:999px;font-weight:700;text-decoration:none;min-height:48px;align-items:center}
+.platform a:focus-visible{outline:3px solid #456a00;outline-offset:5px}.brand{margin:0;text-align:center;font-size:13px}.brand a{text-decoration:underline;text-underline-offset:3px;font-weight:750;color:inherit}
+@media(max-width:600px){.ad{grid-template-columns:1fr;padding:24px;gap:20px}.graphic{min-height:100px}.graphic svg{width:64px}.cta{width:100%;justify-content:space-between}}

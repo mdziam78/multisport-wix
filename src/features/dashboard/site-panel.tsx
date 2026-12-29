@@ -5,6 +5,7 @@ import { validatePage } from "@/page-engine/document";
 import { siteSummary, dashboardDate } from "./model";
 import type { getDashboardSite } from "./server";
 import { AppearanceForm } from "./appearance-form";
+import { PublicationPanel } from '@/features/publish/panel';
 import { isPowerPalette, powerPalettes, isBalancePalette, balancePalettes, isElitePalette, elitePalettes } from "@/page-engine/appearance.mjs";
 
 export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboardSite>> }) {
@@ -39,7 +40,7 @@ export function SitePanel({ data }: { data: Awaited<ReturnType<typeof getDashboa
       <Card><CardHeader><CardTitle>Podgląd wersji roboczej</CardTitle><CardDescription>{page.ok ? "Zapisana wersja robocza Twojej strony." : "Uzupełnij dokument, aby zobaczyć podgląd."}</CardDescription></CardHeader><CardContent>
         {page.ok ? <iframe key={owned.draft.revision} title="Podgląd własnej strony" src="/app/miniatura" sandbox="allow-same-origin" loading="lazy" tabIndex={-1} className="pointer-events-none h-80 w-full rounded-md border border-border bg-white" /> : <p className="text-sm text-muted-foreground">Nie wyświetlamy przykładowej strony w miejsce Twoich danych.</p>}
       </CardContent></Card>
-      <Card><CardHeader><CardTitle>Kod QR</CardTitle><CardDescription>{publication ? "Publiczny adres strony nie jest jeszcze dostępny." : "Kod QR będzie dostępny po publikacji strony pod publicznym adresem."}</CardDescription></CardHeader></Card>
+      {data.publishing&&<PublicationPanel status={data.publishing} revision={owned.draft.revision} payload={owned.draft.payload}/>}
       <Card><CardHeader><CardTitle>Statystyki odwiedzin</CardTitle><CardDescription>Statystyki nie są jeszcze podłączone. Pakiet klienta i pomiar odwiedzin nie są dostępne.</CardDescription></CardHeader></Card>
     </div>
   </div>;

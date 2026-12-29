@@ -33,6 +33,10 @@ export type SiteDatabase = {
     Tables: Record<string, never>;
     Views: Record<string, never>;
     Functions: {
+      publication_status: { Args: Record<string, never>; Returns: import('../publish/types').PublicationStatus | null };
+      publication_command: { Args: { p_op: string; p_expected_state: number; p_expected_revision: number; p_expected_license: number; p_request: string; p_variant: string; p_slug?: string; p_expected_publication: string | null }; Returns: import('../publish/types').PublicationStatus | { error: string } };
+      publication_resolve: { Args: { p_slug: string }; Returns: import('../publish/types').PublicPage | null };
+      publication_campaign: { Args: { p_slug: string }; Returns: Json | null };
       builder_save: { Args: { p_expected_revision: number; p_payload: SiteDocument }; Returns: OwnedSite };
       media_list: { Args: Record<string, never>; Returns: OwnerMedia[] };
       media_mutate: { Args: { p_op: string; p_id?: string; p_meta?: Json }; Returns: OwnerMedia };

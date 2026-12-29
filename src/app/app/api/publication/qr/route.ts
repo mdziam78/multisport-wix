@@ -1,0 +1,6 @@
+import QRCode from 'qrcode';
+import { authorize,failure,privateHeaders,BuilderError } from '@/features/builder/http';
+import { publicationStatus } from '@/features/publish/server';
+import { environmentAddress } from '@/features/publish/public-page';
+export const dynamic='force-dynamic';
+export async function GET(request:Request){try{await authorize();const params=new URL(request.url).searchParams;if([...params.keys()].some(k=>!['epoch','download'].includes(k))||params.getAll('download').length>1||params.getAll('epoch').length>1||(params.has('download')&&params.get('download')!=='1')||(params.has('epoch')&&!/^\d+$/.test(params.get('epoch')!)))throw new BuilderError(422,'Nieprawidłowy kod QR.');const state=await publicationStatus();if(!state?.available||!state.slug)throw new BuilderError(404,'Brak aktywnej publikacji.');const bytes=await QRCode.toBuffer(environmentAddress(state.slug,state.variant),{type:'png',width:320,margin:4,errorCorrectionLevel:'M'});return new Response(new Uint8Array(bytes),{headers:{...privateHeaders,'Content-Type':'image/png','Content-Disposition':(params.get('download')==='1'?'attachment':'inline')+'; filename="multisport-preview-qr.png"'}});}catch(e){return failure(e);}}
