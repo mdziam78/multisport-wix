@@ -4,6 +4,7 @@ import nextEnv from '@next/env';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,unlinkSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
+import {createInterface,emitKeypressEvents} from 'node:readline';
 import {createClient} from '@supabase/supabase-js';
 import {chromium,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -17,7 +18,19 @@ import {runSiteSuite} from './sites-api.mjs';
 nextEnv.loadEnvConfig(process.cwd());
 const origin='https://multisport-wix-preview.mdziam.workers.dev';
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-assert.equal(url,'https://mqghzirkukunddwlktig.supabase.co');assert.ok(key?.startsWith('sb_publishable_'));assert.ok(process.argv.includes('--credentials-stdin'));
+assert.equal(url,'https://mqghzirkukunddwlktig.supabase.co');assert.ok(key?.startsWith('sb_publishable_'));
+const nativeInput=process.argv.includes('--credentials-stdin');assert.ok(nativeInput||process.stdin.isTTY,'Interactive local terminal required');
+async function line(question){const rl=createInterface({input:process.stdin,output:process.stdout});try{return (await new Promise(resolve=>rl.question(question,resolve))).trim();}finally{rl.close();}}
+async function password(question){
+  process.stdout.write(question);emitKeypressEvents(process.stdin);process.stdin.setRawMode(true);process.stdin.resume();
+  return new Promise((resolve,reject)=>{let value='';const finish=()=>{process.stdin.off('keypress',handler);process.stdin.setRawMode(false);process.stdin.pause();process.stdout.write('\n');};const handler=(text,key)=>{
+    if(key?.ctrl&&key.name==='c'){finish();reject(new Error('Cancelled'));}
+    else if(key?.name==='return'){finish();resolve(value);}
+    else if(key?.ctrl&&key.name==='u'){process.stdout.write('\b \b'.repeat(Array.from(value).length));value='';}
+    else if(key?.name==='backspace'){if(value){value=Array.from(value).slice(0,-1).join('');process.stdout.write('\b \b');}}
+    else if(text&&!key?.ctrl&&!key?.meta&&!text.includes('\u001b')){value+=text;process.stdout.write('*'.repeat(Array.from(text).length));}
+  };process.stdin.on('keypress',handler);});
+}
 mkdirSync('.cloudflare',{recursive:true});
 const startedAt=new Date().toISOString(),runId=crypto.randomUUID(),clients=[],contexts=[];
 const report={contract:'MS-07-01',runId,startedAt,status:'running',api:[],ui:[],stage:'login',environment:'hosted PREVIEW ordinary confirmed A/B/anon; normal Access'};
@@ -37,7 +50,9 @@ async function operator(action,extra={}){
 }
 let browser;
 try{
-  const credentials=JSON.parse(readFileSync(0,'utf8'));assert.equal(credentials.consent,true);assert.equal(credentials.accounts?.length,2);
+  const credentials=nativeInput?JSON.parse(readFileSync(0,'utf8')):{consent:await line('MS-07-01: controlled synthetic A/B only. Type TEST: ')==='TEST',accounts:[]};assert.equal(credentials.consent,true);
+  if(!nativeInput)for(const label of ['A','B'])credentials.accounts.push({email:await line('Account '+label+' email: '),password:await password('Account '+label+' password (masked, Ctrl+U clears): ')});
+  assert.equal(credentials.accounts?.length,2);
   for(const entry of credentials.accounts){const sdk=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});const r=await sdk.auth.signInWithPassword(entry);entry.password='';assert.ok(!r.error&&r.data.user?.email_confirmed_at&&!r.data.user.is_anonymous,'Normal confirmed login required');clients.push(sdk);}
   const [a,b]=clients,anon=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const ids=[];for(const sdk of clients)ids.push((await sdk.auth.getUser()).data.user.id);assert.notEqual(ids[0],ids[1]);
@@ -59,11 +74,17 @@ try{
   for(let i=0;i<2;i++){if(!baseline[i])await rpc(clients[i],'site_create');owned.push(await rpc(clients[i],'site_get'));await save(clients[i],docs[i]);}
   pass('api','GET never creates; own synthetic uploads and persistent own drafts');
   const sites=owned.map(v=>v.site.id),historyBefore=await rpc(a,'site_history',{p_site_id:sites[0],p_limit:50});
+  async function allHistory(sdk,site){const rows=[];let before;for(let i=0;i<100;i++){const page=await rpc(sdk,'site_history',{p_site_id:site,p_limit:50,...(before?{p_before_number:before}:{})});rows.push(...page);if(page.length<50)return rows;before=page.at(-1).publication_number;}throw new Error('Controlled history exceeds test budget');}
   for(const sdk of [b,anon])for(const [name,args] of [['site_history',{p_site_id:sites[0]}],['site_save_draft',{p_site_id:sites[0],p_expected_revision:(await rpc(a,'site_get')).draft.revision,p_format_version:1,p_payload:docs[0]}],['site_restore',{p_site_id:sites[0],p_publication_id:crypto.randomUUID(),p_expected_revision:1}]])assert.ok((await sdk.rpc(name,args)).error,'Cross-owner operation must fail');
   for(const [c,code] of [[cb,404],[cn,401]])assert.equal((await request(c,'/app/api/media/'+media[0])).status(),code);
   assert.equal((await request(cn,'/app/api/publication')).status(),401);
   pass('api','current A/B/anon draft, history, restore, publication status and private media isolation');
   await operator('initialize-free-and-campaign');
+  const initialStates=await Promise.all(clients.map(sdk=>rpc(sdk,'publication_status')));
+  if(initialStates.every(s=>!s.locked)){
+    const shared='ms07-race-'+runId.slice(0,8),race=await Promise.all(clients.map(sdk=>command(sdk,'reserve',{slug:shared})));
+    assert.equal(race.filter(r=>!r.error&&!r.data?.error).length,1);assert.equal(race.filter(r=>r.data?.error==='slug_taken').length,1);pass('api','actual concurrent hosted A/B address reservation has one winner and one collision');
+  }else report.notRun=['New hosted reservation collision requires two never-published controlled pages; immutable slugs preserved on rerun.'];
   const slugs=[];
   for(let i=0;i<2;i++){let state=await rpc(clients[i],'publication_status');if(!state.slug)state=await successfulCommand(clients[i],'reserve',{slug:'ms07-'+(i?'b':'a')+'-'+runId.slice(0,8)});slugs.push(state.slug);}
   report.stage='full-current-site-engine-matrix';persist();
@@ -96,11 +117,12 @@ try{
   await operator('regrant-pro-a');assert.equal((await request(cn,'/p-pro/'+slugs[0])).status(),404);await successfulCommand(a,'variant',{variant:'pro'});pass('api','regrant cannot resurrect PRO; explicit activation required');
   for(const t of availableTemplates)for(const color of t.palettes){report.stage=`palettes-${t.id}-${color}`;persist();await save(a,{...docs[0],appearance:{variant:t.id,color}});await successfulCommand(a,'publish',{variant:'pro'});for(const width of [360,768,1440]){await pn.setViewportSize({width,height:1000});await pn.goto(origin+'/p-pro/'+slugs[0]);await expect(pn.locator(`[data-template="${t.id}"]`)).toHaveAttribute('data-palette',color);assert.equal(await pn.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal((await new AxeBuilder({page:pn}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations.length,0);}pass('ui',`hosted ${t.id}/${color} three widths and axe`);}
   await pa.goto(origin+'/app');await pa.getByRole('button',{name:'Wycofaj publikację',exact:true}).click();await expect(pa.getByText('Brak aktywnej publikacji.',{exact:true})).toBeVisible();assert.equal((await request(cn,'/p-pro/'+slugs[0])).status(),404);assert.equal((await request(ca,'/app/api/publication/qr')).status(),404);assert.equal((await command(a,'reserve',{slug:slugs[0]+'x'})).data.error,'slug_locked');
+  if(await pa.getByRole('button',{name:'Pokaż starsze publikacje',exact:true}).count())await pa.getByRole('button',{name:'Pokaż starsze publikacje',exact:true}).click();
   await pa.getByRole('button',{name:`Przywróć wersję ${first.publication_number} do draftu`,exact:true}).click();await expect(pa.getByText('Przywrócono draft. Wymaga osobnej publikacji.',{exact:true})).toBeVisible();assert.equal(await rpc(anon,'site_current_publication',{p_site_id:sites[0]}),null);await pa.locator('#publication-variant').selectOption('free');await pa.getByRole('button',{name:'Opublikuj',exact:true}).click();await expect(pa.getByRole('region',{name:'Adres i kod QR'})).toBeVisible();pass('ui','real hosted withdraw/restore-to-draft/explicit FREE publication, locked slug and absent QR while withdrawn');
   await successfulCommand(b,'publish',{variant:'pro'});await operator('finalize-a-free-b-pro');
   await pb.goto(origin+'/app');await expect(pb.getByRole('region',{name:'Adres i kod QR'})).toContainText(report.addresses.pro);pass('ui','ordinary owner B dashboard shows its actual PRO address after refresh');
   for(const [path,ad] of [[report.addresses.free,true],[report.addresses.pro,false]]){const response=await cn.request.get(path);assert.equal(response.status(),200);assert.ok(response.headers()['cache-control'].includes('no-store'));assert.ok(response.headers()['x-robots-tag'].includes('noindex'));await pn.goto(path);await expect(pn.getByRole('region',{name:'Reklama'})).toHaveCount(ad?1:0);}
-  assert.deepEqual((await rpc(a,'site_history',{p_site_id:sites[0],p_limit:50})).find(p=>p.id===first.id),first);for(const old of historyBefore)assert.deepEqual((await rpc(a,'site_history',{p_site_id:sites[0],p_limit:50})).find(p=>p.id===old.id),old);
+  const finalHistory=await allHistory(a,sites[0]);assert.deepEqual(finalHistory.find(p=>p.id===first.id),first);for(const old of historyBefore)assert.deepEqual(finalHistory.find(p=>p.id===old.id),old);
   pass('api','final real A FREE and B PRO, no-store/noindex and all baseline snapshots unchanged');
   report.status='passed';report.stage='complete';
 }catch{report.status='failed';report.message='Hosted check failed at recorded stage; assertion diffs, credentials and response bodies withheld.';process.exitCode=1;}
