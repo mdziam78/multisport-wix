@@ -50,19 +50,36 @@ async function operator(action,extra={}){
 }
 let browser;
 try{
+  report.stage='credentials-local-input';persist();
   const credentials=nativeInput?JSON.parse(readFileSync(0,'utf8')):{consent:await line('MS-07-01: controlled synthetic A/B only. Type TEST: ')==='TEST',accounts:[]};assert.equal(credentials.consent,true);
   if(!nativeInput)for(const label of ['A','B'])credentials.accounts.push({email:await line('Account '+label+' email: '),password:await password('Account '+label+' password (masked, Ctrl+U clears): ')});
   assert.equal(credentials.accounts?.length,2);
-  for(const entry of credentials.accounts){const sdk=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});const r=await sdk.auth.signInWithPassword(entry);entry.password='';assert.ok(!r.error&&r.data.user?.email_confirmed_at&&!r.data.user.is_anonymous,'Normal confirmed login required');clients.push(sdk);}
+  for(const [index,entry] of credentials.accounts.entries()){
+    report.stage=index?'login-B':'login-A';persist();
+    const sdk=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    const r=await sdk.auth.signInWithPassword({email:entry.email,password:entry.password});entry.password='';
+    if(r.error){report.authDiagnostic={code:['invalid_credentials','email_not_confirmed','over_request_rate_limit','user_banned','request_timeout'].includes(r.error.code)?r.error.code:'auth_request_failed',status:Number.isInteger(r.error.status)?r.error.status:null};throw new Error('Normal Auth failed');}
+    clients.push(sdk);report.stage=index?'confirmed-B':'confirmed-A';persist();
+    assert.ok(r.data.user?.email_confirmed_at&&!r.data.user.is_anonymous,'Normal confirmed login required');
+  }
   const [a,b]=clients,anon=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  report.stage='distinct-identities';persist();
   const ids=[];for(const sdk of clients)ids.push((await sdk.auth.getUser()).data.user.id);assert.notEqual(ids[0],ids[1]);
-  const baseline=[];for(const sdk of clients){const owned=await rpc(sdk,'site_get');assert.ok(!owned||/^MS-/.test(owned.draft.payload.business?.name??''),'Only explicitly marked synthetic pages may be changed');baseline.push(owned);}
+  const baseline=[];for(const [index,sdk] of clients.entries()){report.stage=index?'synthetic-baseline-B':'synthetic-baseline-A';persist();const owned=await rpc(sdk,'site_get');assert.ok(!owned||Object.keys(owned.draft.payload).length===0||/^MS-/.test(owned.draft.payload.business?.name??''),'Only empty or explicitly marked synthetic drafts may be changed');baseline.push(owned);}
   writeFileSync('.cloudflare/publication-controlled-accounts.json',JSON.stringify({contract:'MS-07-01',runId,startedAt,owners:ids,syntheticOnly:true},null,2));
   browser=await chromium.launch({headless:false});
   for(const sdk of [a,b,null])contexts.push(await authenticatedContext(browser,sdk,{url,key,origin,hosted:true}));
   const [ca,cb,cn]=contexts,pages=[];
   report.stage='normal-access-sign-in';persist();console.log('Complete normal Cloudflare Access in all three test windows. No credentials in chat.');
-  for(const c of contexts){const p=await c.newPage();pages.push(p);await p.goto(origin+'/logowanie');await p.waitForURL(u=>u.origin===origin,{timeout:300000});p.on('dialog',d=>d.accept());}
+  for(const [index,c] of contexts.entries()){
+    report.accessContext=['A','B','anon'][index];persist();
+    const p=await c.newPage();pages.push(p);
+    // Log only a closed origin category, never Access URLs/query, cookies or OTP.
+    const accessState=()=>{const u=new URL(p.url());report.accessPage=u.origin===origin?'preview':u.hostname==='dash.cloudflare.com'?'cloudflare-dashboard':u.hostname.endsWith('.cloudflareaccess.com')?'cloudflare-access':'other';persist();};
+    p.on('framenavigated',frame=>{if(frame===p.mainFrame())accessState();});
+    await p.goto(origin+'/logowanie',{waitUntil:'domcontentloaded'});await p.bringToFront();accessState();
+    await p.waitForURL(u=>u.origin===origin,{timeout:1800000});p.on('dialog',d=>d.accept());
+  }
   const deployment=await(await contexts[2].request.get(origin+'/api/preview/status')).json();assert.equal(deployment.environment,'preview');assert.match(deployment.commit,/^[a-f0-9]{40}$/);report.commit=deployment.commit;persist();
   const [pa,pb,pn]=pages;
   const request=(c,path,method='get',data,headers={})=>c.request[method](origin+path,{...(data!==undefined?{data}:{}),headers:{...(method==='get'?{}:{origin}),...headers}});
